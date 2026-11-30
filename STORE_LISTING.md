@@ -9,10 +9,11 @@ Full-page and scrollable-area screenshots with an editor, plus screen recording.
 CleanCapture takes screenshots and nothing else.
 
 • Full page — scrolls and stitches the whole page
-• Pick element — hover to highlight any part of the page (a card, table, chat or scrolling panel) and click to capture all of it
+• Pick element — hover to highlight any part of the page (a card, table, chat or scrolling panel) and click to capture all of it, even when it's longer or wider than the screen
 • Selected area — drag a rectangle
 • This tab — the part of the page you can see now
 • Window or screen — another window, app or the whole screen
+• Timer — open a dropdown or hover menu within 5 seconds; the page freezes so you can keep the menu, an item or an area
 
 Built-in editor: crop with drag handles, shapes (rectangle, ellipse, line, arrow), pen, highlighter, eraser, resizable text, numbered steps, magnifier, blur (rectangle, ellipse or brush), opacity, undo/redo.
 Select text inside the screenshot (offline text recognition), copy it or search it on Google.

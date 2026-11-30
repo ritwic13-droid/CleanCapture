@@ -1,6 +1,6 @@
 # CleanCapture
 
-Screenshots (full page, picked element, selected area, this tab, another window or screen) with an annotation editor, and screen recording (picked element or selected area right on the page, or a tab, window or screen) with a video editor for trimming, cutting and cropping.
+Screenshots (full page, picked element, selected area, this tab, another window or screen, timer for menus) with an annotation editor, and screen recording (picked element or selected area right on the page, or a tab, window or screen) with a video editor for trimming, cutting and cropping.
 Exports PNG, JPEG and PDF. Also records the screen (tab, window or whole screen) to WebM or MP4. No ads, no tracking, no network access. See [PRIVACY.md](PRIVACY.md).
 
 ## Install from source

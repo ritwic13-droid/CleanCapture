@@ -2,7 +2,7 @@ import { putCapture } from './db.js';
 import { ffStart, ffCommand, ffRecording } from './ffrec.js';
 
 const MIN_GAP = 550;      // Chrome allows max 2 captureVisibleTab calls per second
-const MAX_FRAMES = 80;
+const MAX_FRAMES = 150;     // about 75 s of capturing at Chrome's 2-per-second limit
 let lastShot = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const send = (tabId, msg) => chrome.tabs.sendMessage(tabId, msg);
@@ -24,9 +24,9 @@ async function shot(tab) {
   lastShot = Date.now();
   return toBlob(url);
 }
-async function finish(tab, frames, w, h) {
+async function finish(tab, frames, w, h, coverage = null) {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await putCapture({ id, created: Date.now(), title: tab.title || 'capture', frames, w, h });
+  await putCapture({ id, created: Date.now(), title: tab.title || 'capture', frames, w, h, coverage });
   badge(tab.id, '');
   await chrome.tabs.create({ url: chrome.runtime.getURL('editor.html?id=' + id), index: tab.index + 1 });
 }
@@ -45,17 +45,15 @@ async function runArea(tab, r) {
 async function runFull(tab) {
   const info = await send(tab.id, { t: 'prepare' });
   try {
-    if (info.totalH <= info.vh + 4) {
-      // Page itself does not scroll (typical for web apps): fall back to its main scrollable area.
-      const found = await send(tab.id, { t: 'autoElement' });
-      if (found) return await runElement(tab, true);
-    }
+    // Web apps often scroll their content in an inner panel, not the window: capture whichever holds more.
+    if (await send(tab.id, { t: 'rootVsInner' }) === 'inner') return await runElement(tab);   // panel chosen in S.el
     const maxY = Math.max(0, info.totalH - info.vh);
     const ys = [];
     for (let y = 0; y < maxY; y += info.vh) ys.push(y);
     ys.push(maxY);
     const frames = [];
     let last = -1, bottom = info.vh;
+    const limit = ys.length > MAX_FRAMES;
     for (let i = 0; i < ys.length && i < MAX_FRAMES; i++) {
       const r = await send(tab.id, { t: 'scroll', y: ys[i], i });
       if (r.y === last) break;
@@ -65,69 +63,56 @@ async function runFull(tab) {
       bottom = r.y + info.vh;
     }
     await send(tab.id, { t: 'restore' });
-    await finish(tab, frames, info.vw, Math.min(info.totalH, bottom));
+    const H = Math.min(info.totalH, bottom);
+    await finish(tab, frames, info.vw, H, { limit, missing: H < info.totalH - 2, fullW: info.vw, fullH: info.totalH });
   } catch (e) {
     await send(tab.id, { t: 'restore' }).catch(() => {});
     throw e;
   }
 }
 
-// A picked element that does not scroll itself: scroll the page past it and stitch the slices.
-async function runBox(tab) {
+// Whole-element capture: walk the element's content in a grid of tiles (docs/RECORDING_PLAN.md §14).
+async function runElement(tab) {
   try {
-    let e = await send(tab.id, { t: 'boxPrepare' });
+    const { W, H } = await send(tab.id, { t: 'tilePrepare' });
     const frames = [];
-    let right = 0, bottom = 0;
-    const add = async e => {
-      frames.push({ blob: await shot(tab), vw: e.vw, sx: e.sx, sy: e.sy, sw: e.sw, sh: e.sh, dx: e.offX, dy: e.offY });
-      right = Math.max(right, e.offX + e.sw); bottom = Math.max(bottom, e.offY + e.sh);
-    };
-    await add(e);
-    while (!e.fixed && e.offY + e.sh < e.totalH - 1 && frames.length < MAX_FRAMES) {
-      const prev = e.offY;
-      e = await send(tab.id, { t: 'boxScroll', dy: e.sh });
-      if (e.offY <= prev + 0.5) break;                 // page cannot scroll any further
-      badge(tab.id, Math.min(99, Math.round(((e.offY + e.sh) / e.totalH) * 100)) + '%');
-      await add(e);
+    let right = 0, bottom = 0, limit = false, y = 0;
+    rows: while (y < H - 0.5) {
+      let x = 0, nextY = null;
+      while (x < W - 0.5) {
+        if (frames.length >= MAX_FRAMES) { limit = true; break rows; }
+        const t = await send(tab.id, { t: 'tileArrange', x, y });
+        if (!t || t.sw < 1 || t.sh < 1) break;
+        frames.push({ blob: await shot(tab), vw: t.vw, sx: t.sx, sy: t.sy, sw: t.sw, sh: t.sh, dx: t.dx, dy: t.dy });
+        right = Math.max(right, t.dx + t.sw); bottom = Math.max(bottom, t.dy + t.sh);
+        badge(tab.id, Math.min(99, Math.round((bottom / H) * 100)) + '%');
+        if (nextY === null) nextY = t.dy + t.sh;
+        if (t.dx + t.sw <= x + 0.5) break;               // can't move further right
+        x = t.dx + t.sw;
+      }
+      if (nextY === null || nextY <= y + 0.5) break;     // can't move further down
+      y = nextY;
     }
     await send(tab.id, { t: 'restore' });
-    await finish(tab, frames, Math.min(e.totalW, right), Math.min(e.totalH, bottom));
+    if (!frames.length) throw new Error('Nothing of this element is visible to capture.');
+    const missing = right < W - 2 || bottom < H - 2;
+    await finish(tab, frames, Math.round(right), Math.round(bottom), { limit, missing, fullW: W, fullH: H });
   } catch (err) {
     await send(tab.id, { t: 'restore' }).catch(() => {});
     throw err;
   }
 }
 
-async function runElement(tab, prepared = false) {
-  if (!prepared && await send(tab.id, { t: 'elKind' }) === 'box') return runBox(tab);
-  try {
-    let e = await send(tab.id, { t: 'elPrepare', prepared });
-    const frames = [];
-    const add = async e => frames.push({
-      blob: await shot(tab), vw: e.vw, sx: e.sx, sy: e.sy, sw: e.sw, sh: e.sh,
-      dx: e.offX + e.scrollLeft, dy: e.offY + e.scrollTop
-    });
-    const step = Math.max(40, Math.floor(e.sh));
-    const maxY = Math.max(0, e.totalH - e.ch);
-    let last = -1;
-    for (let y = 0, i = 0; i < MAX_FRAMES; y += step, i++) {
-      e = await send(tab.id, { t: 'elScroll', y: Math.min(y, maxY) });
-      if (e.scrollTop === last) break;
-      last = e.scrollTop;
-      badge(tab.id, Math.min(99, Math.round(((y + step) / (maxY + step)) * 100)) + '%');
-      await add(e);
-      if (y >= maxY) break;
-    }
-    if (e.sh < e.ch - 1) {           // element taller than the viewport: grab its bottom edge too
-      e = await send(tab.id, { t: 'elTail' });
-      await add(e);
-    }
-    await send(tab.id, { t: 'restore' });
-    await finish(tab, frames, e.totalW, e.totalH);
-  } catch (err) {
-    await send(tab.id, { t: 'restore' }).catch(() => {});
-    throw err;
-  }
+// Timer capture for menus and hover states (docs/RECORDING_PLAN.md §15).
+async function runTimer(tab) {
+  const r = await send(tab.id, { t: 'timerCountdown', seconds: 5 });
+  if (!r) return;
+  const wait = lastShot + MIN_GAP - Date.now();
+  if (wait > 0) await sleep(wait);
+  const url = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  lastShot = Date.now();
+  // The page shows the frozen image; the user's choice comes back as a 'frozenPicked' message.
+  await send(tab.id, { t: 'freezeShow', url, rects: r.rects, vw: r.vw });
 }
 
 function fail(tab, e) {
@@ -148,6 +133,7 @@ async function start(mode, tab, purpose = 'shot') {
     }
     throw new Error('This page cannot be captured (browser pages and the Web Store block extensions). Try "This tab".');
   }
+  if (mode === 'timer') { runTimer(tab).catch(e => fail(tab, e)); return; }
   if (mode === 'area') return void await send(tab.id, { t: 'pickArea', purpose });
   if (mode === 'element') return void await send(tab.id, { t: 'pickElement', purpose });
   const run = mode === 'full' ? runFull : runVisible;
@@ -179,6 +165,11 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   }
   if (msg.t === 'recStopNow') {
     if (FIREFOX) ffCommand('stop'); else chrome.runtime.sendMessage({ target: 'offscreen', t: 'stop' }).catch(() => {});
+    return;
+  }
+  if (msg.t === 'frozenPicked' && sender.tab) {
+    const r = msg.rect;
+    finish(sender.tab, [{ blob: toBlob(msg.url), vw: msg.vw, sx: r.x, sy: r.y, sw: r.w, sh: r.h, dx: 0, dy: 0 }], Math.round(r.w), Math.round(r.h)).catch(e => fail(sender.tab, e));
     return;
   }
   if (msg.t === 'picked' && sender.tab) {

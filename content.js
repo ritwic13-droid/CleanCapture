@@ -33,6 +33,8 @@
       S.el.scrollTop = S.elOrig.top; S.el.scrollLeft = S.elOrig.left;
       S.el.style.scrollBehavior = S.elBehavior || '';
     }
+    for (const { a, top, left, sb } of (T.saved || []).slice().reverse()) { a.scrollTop = top; a.scrollLeft = left; a.style.scrollBehavior = sb; }
+    T.saved = []; T.el = null; T.ow = T.oh = 0;
     if (S.orig) window.scrollTo(S.orig.x, S.orig.y);
     S.orig = S.elOrig = S.el = null;
   }
@@ -44,17 +46,7 @@
   };
   const scrollParent = el => { while (el && !scrollable(el)) el = el.parentElement; return el; };
 
-  function elInfo() {
-    const el = S.el, b = el.getBoundingClientRect();
-    const left = b.left + el.clientLeft, top = b.top + el.clientTop;
-    const x0 = Math.max(0, left), y0 = Math.max(0, top);
-    const x1 = Math.min(innerWidth, left + el.clientWidth), y1 = Math.min(innerHeight, top + el.clientHeight);
-    return {
-      sx: x0, sy: y0, sw: Math.max(1, x1 - x0), sh: Math.max(1, y1 - y0), offX: x0 - left, offY: y0 - top,
-      scrollTop: el.scrollTop, scrollLeft: 0, totalH: el.scrollHeight, totalW: el.clientWidth,
-      ch: el.clientHeight, vw: innerWidth, vh: innerHeight
-    };
-  }
+
 
   function hint(text) {
     const h = document.createElement('div');
@@ -200,14 +192,6 @@
     show();
   }
 
-  // --- capturing a plain (non-scrolling) element by scrolling the page past it ---
-  const fixedAncestor = el => { for (; el && el !== document.documentElement; el = el.parentElement) if (getComputedStyle(el).position === 'fixed') return true; return false; };
-  function boxInfo() {
-    const r = S.el.getBoundingClientRect();
-    const x0 = Math.max(0, r.left), y0 = Math.max(0, r.top), x1 = Math.min(innerWidth, r.right), y1 = Math.min(innerHeight, r.bottom);
-    return { sx: x0, sy: y0, sw: Math.max(1, x1 - x0), sh: Math.max(1, y1 - y0), offX: x0 - r.left, offY: y0 - r.top,
-      totalW: Math.max(1, r.width), totalH: Math.max(1, r.height), vw: innerWidth, vh: innerHeight, fixed: fixedAncestor(S.el) };
-  }
 
 
   /* ---------- in-page recording overlay (see docs/RECORDING_PLAN.md §5) ----------
@@ -483,6 +467,209 @@
     REC.ping = setInterval(() => toRecorder('ping'), 10000);   // keeps Firefox's background page awake
   }
 
+
+  /* ---------- whole-element capture engine (docs/RECORDING_PLAN.md §14) ----------
+     Captures an element's entire content: its whole box, or its full scroll area if it
+     scrolls itself, in both directions. Tiles are brought into view by scrolling the
+     element and then every scrolling ancestor (inner panels first, then the page), so it
+     works on web apps whose content scrolls inside a panel, not the window. */
+  const T = { el: null, self: { x: false, y: false }, scrollers: [], saved: [], W: 0, H: 0, ow: 0, oh: 0 };
+  const scrollsY = el => /auto|scroll|overlay/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1;
+  const scrollsX = el => /auto|scroll|overlay/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1;
+  const isRootish = el => el === root() || el === document.documentElement || el === document.body;
+
+  function tileBox() {                                  // what we capture, in viewport coordinates
+    const el = T.el, r = el.getBoundingClientRect();
+    if (T.self.x || T.self.y) return { left: r.left + el.clientLeft, top: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight };
+    // Content that spills out of the box (overflow: visible) is still part of what you see: include it.
+    return { left: r.left, top: r.top, w: Math.max(r.width, T.ow || 0), h: Math.max(r.height, T.oh || 0) };
+  }
+  function tileClip() {                                 // the part of the window where the element can show
+    let c = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    for (let a = T.el.parentElement; a && !isRootish(a); a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        const r = a.getBoundingClientRect(), l = r.left + a.clientLeft, t = r.top + a.clientTop;
+        c = { left: Math.max(c.left, l), top: Math.max(c.top, t), right: Math.min(c.right, l + a.clientWidth), bottom: Math.min(c.bottom, t + a.clientHeight) };
+      }
+      if (cs.position === 'fixed') break;               // ancestors above a fixed box don't clip it
+    }
+    return c;
+  }
+  function tilePrepare() {
+    const el = S.el;
+    if (!el) throw new Error('Nothing selected');
+    S.orig = { x: scrollX, y: scrollY };
+    addStyle();
+    // Hide floating bars outside the element and un-stick sticky ones, so nothing repeats between tiles.
+    for (const e of document.body.querySelectorAll('*')) {
+      if (e === el || e.contains(el)) continue;
+      const p = getComputedStyle(e).position;
+      if (p === 'fixed' && !el.contains(e)) e.setAttribute('data-cc-fixed', '');
+      else if (p === 'sticky') e.setAttribute('data-cc-sticky', '');
+    }
+    T.el = el;
+    T.self = { x: scrollsX(el), y: scrollsY(el) };
+    const ecs = getComputedStyle(el);
+    T.ow = ecs.overflowX === 'visible' ? el.clientLeft + el.scrollWidth : 0;
+    T.oh = ecs.overflowY === 'visible' ? el.clientTop + el.scrollHeight : 0;
+    T.scrollers = [];
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      if (isRootish(a)) break;
+      if (scrollsX(a) || scrollsY(a)) T.scrollers.push(a);
+    }
+    T.scrollers.push(root());
+    T.saved = [el, ...T.scrollers].map(a => ({ a, top: a.scrollTop, left: a.scrollLeft, sb: a.style.scrollBehavior }));
+    for (const { a } of T.saved) a.style.scrollBehavior = 'auto';
+    const b = tileBox();
+    T.W = Math.ceil(T.self.x ? el.scrollWidth : b.w);
+    T.H = Math.ceil(T.self.y ? el.scrollHeight : b.h);
+    return { W: T.W, H: T.H };
+  }
+  // Bring content point (x, y) of the element to the top-left of the visible area, then report what's visible.
+  async function tileArrange(x, y) {
+    const el = T.el;
+    let bx = x, by = y;
+    if (T.self.x) { el.scrollLeft = Math.min(x, el.scrollWidth - el.clientWidth); bx = x - el.scrollLeft; }
+    if (T.self.y) { el.scrollTop = Math.min(y, el.scrollHeight - el.clientHeight); by = y - el.scrollTop; }
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const a of T.scrollers) {
+        const b = tileBox(), c = tileClip();
+        const dx = b.left + bx - c.left, dy = b.top + by - c.top;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) break;
+        const t0 = a.scrollTop, l0 = a.scrollLeft;
+        a.scrollTop = t0 + dy; a.scrollLeft = l0 + dx;
+        if (a.scrollTop !== t0 || a.scrollLeft !== l0) moved = true;
+      }
+      if (!moved) break;
+    }
+    await settle();
+    const b = tileBox(), c = tileClip();
+    const sx = Math.max(b.left, c.left), sy = Math.max(b.top, c.top);
+    const sw = Math.min(b.left + b.w, c.right) - sx, sh = Math.min(b.top + b.h, c.bottom) - sy;
+    return {
+      sx, sy, sw: Math.max(0, sw), sh: Math.max(0, sh), vw: innerWidth,
+      dx: (T.self.x ? el.scrollLeft : 0) + (sx - b.left), dy: (T.self.y ? el.scrollTop : 0) + (sy - b.top)
+    };
+  }
+
+
+  /* ---------- timer capture for menus and hover states (docs/RECORDING_PLAN.md §15) ----------
+     A countdown pill that never takes the mouse or focus, so an open menu stays open; then the
+     visible page is frozen as a still image and the user keeps a part, an area or all of it. */
+  function timerCountdown(seconds) {
+    return new Promise(res => {
+      const pill = document.createElement('div');
+      pill.setAttribute('role', 'status');
+      pill.style.cssText = `all:initial;position:fixed;top:12px;right:12px;z-index:${Z};pointer-events:none;background:#111827;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.35)`;
+      let n = seconds;
+      const say = () => { pill.textContent = `Capturing in ${n} · open your menu now · Esc to cancel`; };
+      say(); document.documentElement.appendChild(pill);
+      const esc = e => { if (e.key === 'Escape') { clearInterval(iv); removeEventListener('keydown', esc, true); pill.remove(); res(null); } };
+      addEventListener('keydown', esc, true);
+      const iv = setInterval(async () => {
+        if (--n > 0) return say();
+        clearInterval(iv); removeEventListener('keydown', esc, true);
+        pill.remove();
+        await settle(80);                                   // pill gone from the screen before the capture
+        res({ rects: visibleRects(), vw: innerWidth, vh: innerHeight });
+      }, 1000);
+    });
+  }
+  // Positions of visible elements at the moment of capture, so parts of an open menu can be picked later.
+  function visibleRects() {
+    const out = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 6 || r.height < 6 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      const x = Math.max(0, r.left), y = Math.max(0, r.top);
+      let d = el.tagName.toLowerCase();
+      if (el.id) d += '#' + el.id;
+      const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
+      if (cls.length) d += '.' + cls.join('.');
+      out.push({ x, y, w: Math.min(innerWidth, r.right) - x, h: Math.min(innerHeight, r.bottom) - y, d });
+      if (out.length >= 6000) break;
+    }
+    return out;
+  }
+  async function freezeShow(url, rects, vw) {
+    const bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const bmp = await createImageBitmap(new Blob([u8], { type: 'image/png' }));   // no network, unaffected by the page's CSP
+    const host = document.createElement('div');
+    host.style.cssText = `all:initial;position:fixed;inset:0;z-index:${Z}`;
+    const rootEl = host.attachShadow({ mode: 'closed' });
+    const st = document.createElement('style');
+    st.textContent = `*{box-sizing:border-box}
+      canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+      .shade{position:fixed;inset:0;background:rgba(0,0,0,.12);pointer-events:none}
+      .hl{position:fixed;display:none;border:2px solid #2563eb;background:rgba(37,99,235,.15);pointer-events:none}
+      .sel{position:fixed;display:none;border:1px solid #fff;outline:1px dashed #2563eb;box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none}
+      .tag,.size{position:fixed;display:none;background:#111827;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;white-space:nowrap}
+      .tag{font-family:ui-monospace,Menlo,Consolas,monospace;background:#1e3a8a;border-radius:4px}
+      .bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;font:500 13px/1.4 system-ui,sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 0 0 2px #fff,0 4px 16px rgba(0,0,0,.35);pointer-events:none;max-width:90vw;text-align:center}
+      .bar b{color:#93c5fd}`;
+    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+    cv.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+    cv.style.cursor = CROSS;
+    const mk = c => { const d = document.createElement('div'); d.className = c; return d; };
+    const shade = mk('shade'), hl = mk('hl'), sel = mk('sel'), tag = mk('tag'), size = mk('size'), bar = mk('bar');
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<b>Frozen.</b> Hover and click a part to keep it (↑ ↓ parent/child, Enter keeps it) · drag an area · Shift+Enter keeps everything · Esc cancels';
+    rootEl.append(st, cv, shade, hl, sel, tag, size, bar);
+    document.documentElement.appendChild(host);
+    let stack = [], idx = 0, down = null, dragging = false, area = null;
+    const place = (el, r) => Object.assign(el.style, { display: 'block', left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    const showHl = () => {
+      const r = stack[idx];
+      if (!r) { hl.style.display = tag.style.display = 'none'; return; }
+      place(hl, r);
+      tag.textContent = `${r.d}  ${Math.round(r.w)} × ${Math.round(r.h)}`;
+      Object.assign(tag.style, { display: 'block', left: Math.max(0, Math.min(r.x, innerWidth - 220)) + 'px', top: (r.y >= 24 ? r.y - 22 : r.y + 4) + 'px' });
+    };
+    const keep = rect => {
+      done();
+      if (!rect) return;
+      chrome.runtime.sendMessage({ t: 'frozenPicked', url, vw, rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } });
+    };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keep(null); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); keep(stack[idx] && !e.shiftKey ? stack[idx] : { x: 0, y: 0, w: innerWidth, h: innerHeight }); }
+      else if (e.key === 'ArrowUp' && idx < stack.length - 1) { e.preventDefault(); idx++; showHl(); }
+      else if (e.key === 'ArrowDown' && idx > 0) { e.preventDefault(); idx--; showHl(); }
+    };
+    const done = () => { removeEventListener('keydown', key, true); host.remove(); };
+    addEventListener('keydown', key, true);
+    cv.addEventListener('pointermove', e => {
+      const x = e.clientX, y = e.clientY;
+      if (down) {
+        if (!dragging && Math.hypot(x - down.x, y - down.y) > 4) { dragging = true; hl.style.display = tag.style.display = 'none'; }
+        if (dragging) {
+          area = { x: Math.min(down.x, x), y: Math.min(down.y, y), w: Math.abs(x - down.x), h: Math.abs(y - down.y) };
+          place(sel, area);
+          size.textContent = `${Math.round(area.w)} × ${Math.round(area.h)}`;
+          Object.assign(size.style, { display: 'block', left: Math.min(innerWidth - 90, x + 14) + 'px', top: Math.min(innerHeight - 30, y + 14) + 'px' });
+        }
+        return;
+      }
+      // smallest recorded element under the pointer first; ↑ walks out to bigger ones
+      stack = rects.filter(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h).sort((a, b) => a.w * a.h - b.w * b.h);
+      idx = 0; showHl();
+    });
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY }; dragging = false; });
+    cv.addEventListener('pointerup', () => {
+      const wasDrag = dragging; down = null; dragging = false;
+      if (wasDrag) {
+        if (area && area.w >= 5 && area.h >= 5) return keep(area);
+        sel.style.display = size.style.display = 'none'; return;
+      }
+      if (stack[idx]) keep(stack[idx]);
+    });
+  }
+
   const handlers = {
     viewport: () => ({ vw: innerWidth, vh: innerHeight }),
     async prepare() {
@@ -508,38 +695,18 @@
       S.el = best;
       return !!best;
     },
-    async elPrepare() {
-      if (!S.el) throw new Error('No area selected');
-      if (!S.orig) S.orig = { x: scrollX, y: scrollY };
-      addStyle();
-      S.elOrig = { top: S.el.scrollTop, left: S.el.scrollLeft };
-      S.elBehavior = S.el.style.scrollBehavior;
-      S.el.style.scrollBehavior = 'auto';
-      S.el.scrollIntoView({ block: S.el.getBoundingClientRect().height > innerHeight ? 'start' : 'nearest', inline: 'nearest' });
-      S.el.scrollLeft = 0;
-      await settle(80);
-      return elInfo();
+    // One engine for any element: tiles its whole content (see docs/RECORDING_PLAN.md §14).
+    async tilePrepare() { return tilePrepare(); },
+    async tileArrange({ x, y }) { return tileArrange(x, y); },
+    rootVsInner() {                                      // Full page: does the window or an inner panel hold the content?
+      const r = root(), rootHidden = Math.max(0, r.scrollHeight - innerHeight);
+      const found = handlers.autoElement();
+      const innerHidden = found ? S.el.scrollHeight - S.el.clientHeight : 0;
+      if (found && innerHidden > rootHidden) return 'inner';
+      S.el = null; return 'root';
     },
-    elKind() { return S.el && scrollable(S.el) ? 'scroll' : 'box'; },
-    async boxPrepare() {
-      if (!S.el) throw new Error('Nothing selected');
-      S.orig = { x: scrollX, y: scrollY };
-      addStyle();
-      const fixed = fixedAncestor(S.el);
-      // Floating headers/banners would cover the element while the page scrolls past: hide the unrelated ones.
-      for (const el of document.body.querySelectorAll('*')) {
-        if (el.contains(S.el) || S.el.contains(el)) continue;
-        const p = getComputedStyle(el).position;
-        if (p === 'fixed' && !fixed) el.setAttribute('data-cc-fixed', '');
-        else if (p === 'sticky') el.setAttribute('data-cc-sticky', '');
-      }
-      if (!fixed) window.scrollBy(0, S.el.getBoundingClientRect().top);
-      await settle(200);
-      return boxInfo();
-    },
-    async boxScroll({ dy }) { window.scrollBy(0, dy); await settle(); return boxInfo(); },
-    async elScroll({ y }) { S.el.scrollTop = y; await settle(); return elInfo(); },
-    async elTail() { S.el.scrollIntoView({ block: 'end' }); await settle(); return elInfo(); },
+    timerCountdown({ seconds }) { return timerCountdown(seconds || 5); },
+    async freezeShow({ url, rects, vw }) { await freezeShow(url, rects, vw); return true; },
     restore() { restore(); return true; },
     recReady() { return recReady(); },
     recLive() { recLive(); return true; },

@@ -1,6 +1,6 @@
 # In-page recording: plan and reference
 
-Status: **1.7.0 done** (Chrome tested; Firefox needs a manual check) · Version: **1.7.0** · This document is the source of truth for the change. It is updated as the work lands (see "Progress").
+Status: **1.8.0 done** (Chrome tested; Firefox needs a manual check) · Version: **1.8.0** · This document is the source of truth for the change. It is updated as the work lands (see "Progress").
 
 ## 1. Problem
 
@@ -290,3 +290,111 @@ Checked and fine as is: colour contrast of all text and controls (axe, light and
 | T25 | ✅ T1–T17 re-run and passing (no overlay pixels in recorded frames), screenshot modes and screenshot editor (crop, text recognition, PNG), recorder page, axe 0 violations on every page, Firefox linter 0 errors. |
 
 Found and fixed during testing: the popup banner's button inherited the full-width capture-button styles; fixed before release.
+
+## 14. Fix for 1.8.0: screenshots must capture the whole element or page
+
+**Reported:** picking the "About the job" section on a LinkedIn job page (790 × 1991) saved only the first screenful, with no warning.
+
+**Root cause:** to capture an element taller than the window, the extension scrolled only the **window**. LinkedIn, Gmail, Slack, Notion and most web apps scroll their content inside an **inner panel**. The window couldn't move, so the loop stopped after one slice and saved it as if complete.
+
+### 14.1 Audit of every capture mode
+
+| Mode | Situation | Before | Status |
+|---|---|---|---|
+| Pick element (not scrolling itself) | Inside an inner scrolling panel (LinkedIn) | **Cut off after one screen** | Broken → fixed |
+| Pick element (not scrolling itself) | Inside a `position: fixed` container (dialogs, side sheets) | **Only the visible part**: never tried to scroll | Broken → fixed (scrolls the dialog's own scroller) |
+| Pick element (not scrolling itself) | Wider than the window or its panel (wide tables, timelines) | **Cut off on the right** | Broken → fixed |
+| Pick element (scrolls itself) | Taller than **two** windows (e.g. a long feed column) | **Middle section missing**: the old method only grabbed the top and bottom of the box | Broken → fixed |
+| Pick element (scrolls itself) | Scrolls sideways (wide data grids) | **Only the visible columns** | Broken → fixed |
+| Pick element (scrolls itself) | Sticky header inside it (table headers, chat date labels) | Header repeated in every slice | Fixed (made non-sticky during capture) |
+| Full page | Window scrolls a little, real content in an inner panel | **Captured the window only**, missing the panel's content | Broken → fixed (captures whichever scrolls further) |
+| Full page / Pick element | Longer than 80 screens | **Silently stopped at 80** | Broken → limit raised to 150 and the editor now **says so** when it hits it |
+| Full page / Pick element | Anything that still can't be reached (content clipped by the site) | Silent | Editor now **warns** that part couldn't be reached |
+| Selected area | Drag rectangle | Visible window only, by design | Unchanged (it's a rectangle on screen) |
+| This tab | Visible window | By design | Unchanged |
+| Window or screen | Browser's share dialog | By design | Unchanged |
+| Record element / area | Video of what's on screen | By design: a video can only show what's visible | Unchanged |
+
+### 14.2 New capture engine (one for every element)
+
+Replaces the separate "box", "scrolling element" and "tail" paths with one tiling engine:
+
+1. Work out the element's full content size: its whole box, or its full scroll area if it scrolls itself (both directions).
+2. Find every container that can scroll it into view: its scrolling ancestors, innermost first, then the page.
+3. Find what clips it on screen: the window and every ancestor with hidden or scrolling overflow.
+4. Walk the content in a grid, row by row and column by column. For each tile: scroll the element itself, then its ancestors, until that tile's top-left sits at the top-left of the visible area. Capture the visible part, and record where it sits in the content.
+5. Stop when the bottom-right is covered. If something can't be reached, or the frame limit is hit, flag it so the editor can say so.
+6. Put every scroll position back afterwards.
+
+Fixed headers and banners outside the element are hidden, and sticky elements are made non-sticky, so nothing repeats between tiles.
+
+### 14.3 Tests
+
+Each test page uses a grid of uniquely coloured, numbered cells. The saved image is sampled at the centre of every cell and must show that cell's exact colour, so a missing, repeated or shifted slice fails.
+
+| # | Test |
+|---|---|
+| T26 | LinkedIn-style page: fixed header, content in an inner scroller, pick a 2000px section → full height, every cell correct |
+| T27 | Window-scrolled page, pick a 3000px section → full height |
+| T28 | Scrolling element 1400px tall with 5000px of content (taller than two windows) → all 5000px, no gap |
+| T29 | Wide table (2600px) inside a horizontally scrolling panel: pick the table → full width; pick the panel → full scroll width |
+| T30 | Element inside a fixed dialog with its own scroller → full height |
+| T31 | Full page where the window scrolls 40px but the main panel scrolls 4000px → the panel's full content |
+| T32 | Sticky header inside a scrolling element appears once |
+| T33 | Regression: all earlier screenshot and recording tests |
+
+### 14.4 Progress
+
+- [x] Root cause found and audit written
+- [x] Tiling engine (`content.js`, `background.js`)
+- [x] Full-page inner-scroller detection, 150-frame limit, "incomplete" flag and editor warning
+- [x] Tests T26–T33
+- [x] Timer capture for menus and hover states (§15)
+- [x] Version 1.8.0, packages, docs, GitHub push
+- [ ] Manual check in Firefox (still open from T12)
+
+### 14.5 Results (Chromium, automated)
+
+Every output is checked at **exact size, no scaling**, and every 100px cell is sampled for its exact colour.
+
+| # | Result |
+|---|---|
+| T26 | ✅ LinkedIn-style inner panel: 600 × 2000, 120/120 cells correct, page scroll positions restored |
+| T27 | ✅ Window-scrolled page: 500 × 3000, 150/150 |
+| T28 | ✅ Scrolling element 1400px tall with 5000px content: 400 × 5000, 200/200 (the old method left a gap here) |
+| T29 | ✅ Wide table in a sideways panel: 2600 × 600, 156/156; the panel itself: 2600 × 600, 156/156 |
+| T30 | ✅ Element in a fixed dialog's scroller: 500 × 1800, 90/90 |
+| T31 | ✅ Full page where the window scrolls 40px but the panel scrolls 4000px: 985 × 4000 (the panel), 240/240 |
+| T32 | ✅ Sticky header inside a list appears once: 400 × 1540, 60/60. Content spilling 15px past its box is included: 400 × 1500 |
+| T33 | ✅ Earlier picker sizes (card, tall section, scrolling panel), screenshot editor, all recording tests T1–T24, axe 0 violations, Firefox linter 0 errors |
+
+Found during testing and fixed: (1) full page lost the chosen panel before capturing it; (2) content visibly overflowing a picked element was cut at the element's edge; (3) my first version of these tests scaled the output before checking, which would have hidden a short capture. They now demand exact sizes.
+
+## 15. Timer capture for dropdowns, menus and hover states (1.8.0)
+
+**Request:** a way to screenshot a dropdown or hover menu. Today it closes the moment you click the extension's button or move to pick something.
+
+**Design**
+
+1. Popup → Screenshot → **Timer (menus & hover)**. The popup closes.
+2. A small pill at the top-right of the page counts down **5 s**: "Open your menu now". It ignores the mouse, never takes focus, and is removed before the capture, so the menu stays open and the pill isn't in the image.
+3. At 0 the visible page is captured **and frozen**: the still image covers the page, so moving the mouse can't close the menu any more. At the same moment the position of every visible element is recorded, menu items included.
+4. On the frozen view:
+   - **hover** highlights the part under the pointer, with its tag and size (↑ / ↓ for parent / child), and **click** keeps that part;
+   - **drag** keeps a rectangle;
+   - **Enter** keeps the whole view; **Esc** cancels.
+5. The result opens in the screenshot editor as usual.
+
+The keyboard shortcuts also capture without moving the mouse: with a menu open, **Alt+Shift+V** captures the visible page. The popup lists this as a tip.
+
+**Limits:** the frozen view covers what's on screen (a menu is on screen by definition). Parts inside other sites' frames or closed shadow roots can be dragged as an area but not hover-picked.
+
+**Tests**
+
+| # | Test |
+|---|---|
+| T34 | Hover-opened CSS menu: open it during the countdown; the frozen view shows it; click a menu item → output is exactly that item's size and colours |
+| T35 | Click-opened menu: same, with drag-select of the open menu |
+| T36 | Esc on the frozen view cancels; Enter keeps the whole view; the pill never appears in the output |
+
+**Results:** ✅ T34 hover menu: captured while open, still on the frozen view after the live menu closed; clicking "Two" gave exactly 200 × 40 in its colour. ✅ T35 click menu: dragged area exactly 210 × 90 with the menu's colours. ✅ T36 Esc closes with no editor; Shift+Enter keeps 1000 × 650; no pill in the image.

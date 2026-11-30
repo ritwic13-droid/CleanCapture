@@ -14,13 +14,14 @@ Screenshots and screen recording with built-in editors. Capture a full page, any
 **Description:**
 CleanCapture takes screenshots and screen recordings, and nothing else.
 
-<b>Five ways to take a screenshot</b>
+<b>Six ways to take a screenshot</b>
 <ul>
 <li>Full page — scrolls and stitches the whole page</li>
-<li>Pick element — hover to highlight any part of the page (a card, table, chat or scrolling panel) and click to capture all of it</li>
+<li>Pick element — hover to highlight any part of the page (a card, table, chat or scrolling panel) and click to capture all of it, even when it's longer or wider than the screen</li>
 <li>Selected area — drag a rectangle</li>
 <li>This tab — the part of the page you can see now</li>
 <li>Window or screen — another window, app or the whole screen</li>
+<li>Timer — open a dropdown or hover menu within 5 seconds; the page freezes so you can keep the menu, an item or an area</li>
 </ul>
 
 <b>Built-in editor</b>

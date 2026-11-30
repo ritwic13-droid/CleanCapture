@@ -146,11 +146,15 @@ async function load() {
   setTool('arrow');
   render();
   // Put the fresh screenshot on the clipboard straight away (needs the tab to be focused).
-  const big = k < 1 ? ` Very large page: scaled to ${Math.round(k * 100)}%.` : '';
+  let big = k < 1 ? ` Very large page: scaled to ${Math.round(k * 100)}%.` : '';
+  // Never present a partial capture as complete (docs/RECORDING_PLAN.md §14).
+  const cov = cap.coverage;
+  if (cov?.limit) big += ` Very long page: captured the first ${cap.h.toLocaleString()} px of ${Math.round(cov.fullH).toLocaleString()} px (150-screen limit).`;
+  else if (cov?.missing) big += ` Part of it couldn't be scrolled into view: captured ${cap.w} × ${cap.h} of ${Math.round(cov.fullW)} × ${Math.round(cov.fullH)}.`;
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': output('image/png') })]);
-    toast('Screenshot copied to clipboard.' + big, 3500);
-  } catch { if (big) toast(big.trim(), 5000); }
+    toast('Screenshot copied to clipboard.' + big, big ? 12000 : 3500);
+  } catch { if (big) toast(big.trim(), 12000); }
 }
 
 /* ---------- state ---------- */
