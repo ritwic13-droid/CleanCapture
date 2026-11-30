@@ -3,17 +3,19 @@
 **Name:** CleanCapture – Full Page & Scrollable Area Screenshot
 **Category:** Tools (Productivity)
 **Summary (132 chars max):**
-Full-page and scrollable-area screenshots with an editor, plus screen recording. PNG/JPEG/PDF. No ads, no tracking.
+Capture the whole page, any element or menu. Record and edit. No ads, no tracking, nothing leaves your device.
 
 **Description:**
-CleanCapture takes screenshots and nothing else.
+The whole thing. Nothing else.
+
+CleanCapture captures all of what you point at — the full element, the open menu, the long page — and takes nothing from you. No ads, no tracking, no accounts, no servers.
 
 • Full page — scrolls and stitches the whole page
 • Pick element — hover to highlight any part of the page (a card, table, chat or scrolling panel) and click to capture all of it, even when it's longer or wider than the screen
 • Selected area — drag a rectangle
 • This tab — the part of the page you can see now
 • Window or screen — another window, app or the whole screen
-• Timer — open a dropdown or hover menu within 5 seconds; the page freezes so you can keep the menu, an item or an area
+• Dropdowns & menus — a few seconds to open a menu (3–15 s, press + for more), then the page freezes so you can keep the menu, an item or an area
 
 Built-in editor: crop with drag handles, shapes (rectangle, ellipse, line, arrow), pen, highlighter, eraser, resizable text, numbered steps, magnifier, blur (rectangle, ellipse or brush), opacity, undo/redo.
 Select text inside the screenshot (offline text recognition), copy it or search it on Google.
@@ -37,4 +39,4 @@ Privacy: no ads, no analytics, no accounts, no network access at all. Screenshot
 
 **Data usage form:** collects no user data; tick all three compliance certifications.
 **Privacy policy URL:** link to PRIVACY.md in the GitHub repo.
-**Assets you must add:** at least one 1280×800 screenshot; 128×128 icon is `icons/128.png`.
+**Assets:** five 1280×800 images `store-assets/screenshot-1-…` to `-5-…`, small tile `promo-small-440x280.png`, marquee `promo-marquee-1400x560.png`, icon `store-icon-128.png`. Brand rules: docs/BRAND.md.

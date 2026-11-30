@@ -40,3 +40,26 @@ main #recnow button { display:inline-block; width:auto; min-height:0; margin:0; 
 main #recnow button:hover { background:#991b1b; }
 @keyframes blink { 50% { opacity:.25; } }
 @media (prefers-reduced-motion: reduce) { #recnow .live { animation:none; } }
+/* Dropdowns & menus: main button plus a help button */
+.split { display:flex; gap:6px; margin-bottom:8px; }
+.split > button[data-mode] { margin-bottom:0; flex:1; }
+main .split button.help { flex:none; width:36px; min-height:0; padding:0; justify-content:center; font:700 14px system-ui,sans-serif; color:var(--acc); }
+#menuinfo { border:1px solid var(--acc); border-radius:8px; padding:12px; margin-bottom:8px; }
+#menuinfo h2 { font-size:13px; margin:0 0 6px; }
+#menuinfo ol { margin:0 0 10px; padding-left:18px; color:var(--fg); }
+#menuinfo li { margin-bottom:4px; }
+#menuinfo .delay { display:flex; align-items:center; gap:6px; margin-bottom:10px; font-size:12px; color:var(--mut); }
+#menuinfo .delay span:first-child { flex:1; }
+#menuinfo .delay label { position:relative; cursor:pointer; }
+#menuinfo .delay input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+#menuinfo .delay label span { display:block; padding:4px 10px; border:1px solid var(--line); border-radius:6px; color:var(--fg); }
+#menuinfo .delay input:checked + span { background:var(--acc); border-color:var(--acc); color:var(--bg); font-weight:600; }
+#menuinfo .delay input:focus-visible + span { outline:2px solid var(--acc); outline-offset:2px; }
+#menuinfo .actions { display:flex; gap:8px; }
+main #menuinfo .actions button { width:auto; min-height:0; margin:0; padding:7px 14px; justify-content:center; font-weight:600; }
+main #menuinfo .actions button.primary { background:var(--acc); border-color:var(--acc); color:var(--bg); }
+main button:disabled { opacity:.45; cursor:not-allowed; }
+main button:disabled:hover { background:none; border-color:var(--line); }
+main .split .time select { height:100%; min-height:44px; padding:0 6px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:600 12px system-ui,sans-serif; cursor:pointer; }
+main .split .time select:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

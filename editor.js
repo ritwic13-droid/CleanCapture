@@ -8,7 +8,7 @@ const measure = document.createElement('canvas').getContext('2d');
 
 let ratio = 1;                 // image pixels per CSS pixel of the captured page
 let state = { shapes: [], crop: null };
-let history = [], hIndex = -1;
+let history = [], hIndex = -1, savedAt = 0;
 let tool = 'arrow', blurForm = 'rect', zoom = 1, title = 'capture', pending = false;
 let draft = null, selected = -1, drag = null, erased = false, erasing = false;
 let cropBox = null, cropDrag = null;
@@ -646,13 +646,13 @@ async function savePdf(a4) {
   });
   render();
   for (let i = 0; i < cvs.length; i++) pages[i].jpg = new Uint8Array(await (await canvasBlob(cvs[i], 'image/jpeg', 0.92)).arrayBuffer());
-  download(makePdf(pages), fileName('pdf'));
+  download(makePdf(pages), fileName('pdf')); savedAt = hIndex;
   toast(`PDF saved (${pages.length} page${pages.length > 1 ? 's' : ''})`);
 }
 async function copy() {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': output('image/png') })]);
-    toast('Copied to clipboard');
+    savedAt = hIndex; toast('Copied to clipboard');
   } catch (e) { toast('Copy failed: ' + e.message); }
 }
 async function print() {
@@ -660,10 +660,10 @@ async function print() {
   img.onload = () => { window.print(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
   img.src = url;
 }
-const savePng = async () => { download(await output('image/png'), fileName('png')); toast('PNG saved'); };
+const savePng = async () => { download(await output('image/png'), fileName('png')); savedAt = hIndex; toast('PNG saved'); };
 
 $('#png').onclick = savePng;
-$('#jpg').onclick = async () => { download(await output('image/jpeg', 0.92), fileName('jpg')); toast('JPEG saved'); };
+$('#jpg').onclick = async () => { download(await output('image/jpeg', 0.92), fileName('jpg')); savedAt = hIndex; toast('JPEG saved'); };
 $('#pdfA4').onclick = () => savePdf(true);
 $('#pdfLong').onclick = () => savePdf(false);
 $('#copy').onclick = copy;
@@ -692,5 +692,8 @@ scroller.addEventListener('wheel', e => {
   if (!e.ctrlKey && !e.metaKey) return;
   e.preventDefault(); setZoom(e.deltaY < 0 ? 1.1 : 0.9);
 }, { passive: false });
+
+// Ask before closing with annotations or a crop that haven't been saved or copied (docs/FLOWMAP.md F6).
+addEventListener('beforeunload', e => { if (hIndex > 0 && hIndex !== savedAt) e.preventDefault(); });
 
 load().catch(e => { console.error(e); toast('Could not open capture: ' + e.message, 60000); });

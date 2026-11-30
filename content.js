@@ -564,9 +564,13 @@
       pill.setAttribute('role', 'status');
       pill.style.cssText = `all:initial;position:fixed;top:12px;right:12px;z-index:${Z};pointer-events:none;background:#111827;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.35)`;
       let n = seconds;
-      const say = () => { pill.textContent = `Capturing in ${n} · open your menu now · Esc to cancel`; };
+      const say = () => { pill.textContent = `Open your menu now · capturing in ${n} · + adds 5 s · Esc cancels`; };
       say(); document.documentElement.appendChild(pill);
-      const esc = e => { if (e.key === 'Escape') { clearInterval(iv); removeEventListener('keydown', esc, true); pill.remove(); res(null); } };
+      // Keys only, no clicks: clicking would close the menu the user is trying to capture.
+      const esc = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); clearInterval(iv); removeEventListener('keydown', esc, true); pill.remove(); res(null); }
+        else if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); e.stopPropagation(); n = Math.min(60, n + 5); say(); }
+      };
       addEventListener('keydown', esc, true);
       const iv = setInterval(async () => {
         if (--n > 0) return say();

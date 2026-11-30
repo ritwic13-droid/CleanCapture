@@ -9,10 +9,12 @@ Upload `dist/clean-capture-firefox.zip` (built by `./build.sh`).
 **Name:** CleanCapture – Full Page Screenshot
 **Add-on URL slug:** clean-capture
 **Summary (250 chars max):**
-Screenshots and screen recording with built-in editors. Capture a full page, any element, an area, a tab or your screen. Export PNG, JPEG, PDF or video. No ads, no tracking, nothing leaves your device.
+The whole thing. Nothing else. Capture the whole page, any element, an open menu, an area or your screen, then mark it up. Record and edit video too. No ads, no tracking, nothing leaves your device.
 
 **Description:**
-CleanCapture takes screenshots and screen recordings, and nothing else.
+The whole thing. Nothing else.
+
+CleanCapture captures all of what you point at — the full element, the open menu, the long page — and takes nothing from you. No ads, no tracking, no accounts, no servers.
 
 <b>Six ways to take a screenshot</b>
 <ul>
@@ -21,7 +23,7 @@ CleanCapture takes screenshots and screen recordings, and nothing else.
 <li>Selected area — drag a rectangle</li>
 <li>This tab — the part of the page you can see now</li>
 <li>Window or screen — another window, app or the whole screen</li>
-<li>Timer — open a dropdown or hover menu within 5 seconds; the page freezes so you can keep the menu, an item or an area</li>
+<li>Dropdowns &amp; menus — a few seconds to open a menu (3–15 s, press + for more), then the page freezes so you can keep the menu, an item or an area</li>
 </ul>
 
 <b>Built-in editor</b>
@@ -44,7 +46,7 @@ No ads, no analytics, no accounts, and no connections to any server. Screenshots
 **License:** MIT License
 **Support site / Homepage:** https://github.com/ritwic13-droid/CleanCapture
 **Privacy policy:** tick "This add-on has a privacy policy" and paste the text of PRIVACY.md
-**Screenshots:** upload the five files `store-assets/screenshot-*.png`
+**Screenshots:** upload the five files `store-assets/screenshot-1-…` to `screenshot-5-…` in order
 **Icon:** taken from the package automatically
 
 **Notes to reviewer:**

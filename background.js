@@ -103,9 +103,9 @@ async function runElement(tab) {
   }
 }
 
-// Timer capture for menus and hover states (docs/RECORDING_PLAN.md §15).
-async function runTimer(tab) {
-  const r = await send(tab.id, { t: 'timerCountdown', seconds: 5 });
+// "Dropdowns & menus": countdown, then freeze the page (docs/RECORDING_PLAN.md §15).
+async function runTimer(tab, seconds = 5) {
+  const r = await send(tab.id, { t: 'timerCountdown', seconds: Math.min(60, Math.max(3, +seconds || 5)) });
   if (!r) return;
   const wait = lastShot + MIN_GAP - Date.now();
   if (wait > 0) await sleep(wait);
@@ -121,7 +121,7 @@ function fail(tab, e) {
   setTimeout(() => badge(tab.id, ''), 4000);
 }
 
-async function start(mode, tab, purpose = 'shot') {
+async function start(mode, tab, purpose = 'shot', seconds = 5) {
   if (!tab || tab.id == null) throw new Error('No active tab');
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
@@ -133,7 +133,7 @@ async function start(mode, tab, purpose = 'shot') {
     }
     throw new Error('This page cannot be captured (browser pages and the Web Store block extensions). Try "This tab".');
   }
-  if (mode === 'timer') { runTimer(tab).catch(e => fail(tab, e)); return; }
+  if (mode === 'timer') { runTimer(tab, seconds).catch(e => fail(tab, e)); return; }
   if (mode === 'area') return void await send(tab.id, { t: 'pickArea', purpose });
   if (mode === 'element') return void await send(tab.id, { t: 'pickElement', purpose });
   const run = mode === 'full' ? runFull : runVisible;
@@ -143,7 +143,7 @@ async function start(mode, tab, purpose = 'shot') {
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.t === 'start') {
     chrome.tabs.get(msg.tabId)
-      .then(tab => start(msg.mode, tab, msg.purpose))
+      .then(tab => start(msg.mode, tab, msg.purpose, msg.seconds))
       .then(() => respond({ ok: true }), e => respond({ ok: false, error: e.message }));
     return true;
   }
@@ -232,6 +232,20 @@ const stopFor = tabId => {
 };
 chrome.tabs.onRemoved.addListener(stopFor);
 chrome.tabs.onUpdated.addListener((tabId, info) => { if (info.status === 'loading') stopFor(tabId); });
+
+// First install only (not updates): a short welcome page (docs/FLOWMAP.md F4).
+// Remembered in the extension's own storage, because some setups report "install" again on restart.
+const flags = () => new Promise((res, rej) => { const r = indexedDB.open('cleancapture-flags', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function welcomeOnce() {
+  const db = await flags();
+  const seen = await new Promise(res => { const q = db.transaction('f').objectStore('f').get('welcomed'); q.onsuccess = () => res(!!q.result); q.onerror = () => res(false); });
+  if (!seen) {
+    await new Promise(res => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(true, 'welcomed'); t.oncomplete = t.onerror = res; });
+    chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+  }
+  db.close();
+}
+chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === 'install') welcomeOnce().catch(() => {}); });
 
 chrome.commands.onCommand.addListener((cmd, tab) => {
   const mode = cmd.replace('capture-', '');

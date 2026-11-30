@@ -1,6 +1,6 @@
 # In-page recording: plan and reference
 
-Status: **1.8.0 done** (Chrome tested; Firefox needs a manual check) · Version: **1.8.0** · This document is the source of truth for the change. It is updated as the work lands (see "Progress").
+Status: **1.9.0 done** (Chrome tested; Firefox needs a manual check) · Version: **1.9.0** · This document is the source of truth for the change. It is updated as the work lands (see "Progress").
 
 ## 1. Problem
 
@@ -376,7 +376,7 @@ Found during testing and fixed: (1) full page lost the chosen panel before captu
 
 **Design**
 
-1. Popup → Screenshot → **Timer (menus & hover)**. The popup closes.
+1. Popup → Screenshot → **Dropdowns & menus**. The popup closes.
 2. A small pill at the top-right of the page counts down **5 s**: "Open your menu now". It ignores the mouse, never takes focus, and is removed before the capture, so the menu stays open and the pill isn't in the image.
 3. At 0 the visible page is captured **and frozen**: the still image covers the page, so moving the mouse can't close the menu any more. At the same moment the position of every visible element is recorded, menu items included.
 4. On the frozen view:
@@ -398,3 +398,10 @@ The keyboard shortcuts also capture without moving the mouse: with a menu open, 
 | T36 | Esc on the frozen view cancels; Enter keeps the whole view; the pill never appears in the output |
 
 **Results:** ✅ T34 hover menu: captured while open, still on the frozen view after the live menu closed; clicking "Two" gave exactly 200 × 40 in its colour. ✅ T35 click menu: dragged area exactly 210 × 90 with the menu's colours. ✅ T36 Esc closes with no editor; Shift+Enter keeps 1000 × 650; no pill in the image.
+
+## 16. 1.9.0: navigation survey, Dropdowns & menus, brand
+
+- **Navigation and flow survey:** [FLOWMAP.md](FLOWMAP.md) maps every entry, path and exit, lists 10 issues and the fixes. Results are in its §6.
+- **"Timer" renamed "Dropdowns & menus"**, with a menu icon, a first-use explainer, a **?** help button, a time picker (3/5/10/15 s, remembered) and **+** during the countdown to add 5 s.
+- **Brand:** [BRAND.md](BRAND.md) sets the idea ("The whole thing. Nothing else."), voice, colours, type, the viewfinder motif and the store-image system. The store copy, welcome page and all seven store images follow it. The images are now illustrated product scenes, not screenshots.
+- **T43 regression:** whole-element tests T26–T32 (exact size, every cell), Dropdowns & menus tests T34–T36, picker sizes, screenshot editor, recording tests T1–T24, axe on every page, Firefox linter. Results in the 1.9.0 commit message and below.

@@ -1,0 +1,24 @@
+/* Same tokens as the popup: Tailwind grays, blue-600 accent, light and dark. */
+:root { color-scheme: light dark; --bg:#f9fafb; --card:#fff; --fg:#111827; --mut:#4b5563; --line:#e5e7eb; --acc:#2563eb; --kbd:#f3f4f6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111827; --card:#1f2937; --fg:#f9fafb; --mut:#d1d5db; --line:#374151; --acc:#93c5fd; --kbd:#111827; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 system-ui,sans-serif; }
+main { max-width:760px; margin:0 auto; padding:48px 16px 64px; }
+header { display:flex; gap:16px; align-items:center; margin-bottom:32px; }
+h1 { font-size:28px; line-height:1.2; letter-spacing:-.02em; margin:0; }
+.lead { margin:4px 0 0; color:var(--mut); }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-bottom:16px; }
+h2 { display:flex; align-items:center; gap:10px; font-size:18px; margin:0 0 8px; }
+h3 { font-size:14px; margin:0 0 6px; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; }
+.n { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--acc); color:var(--card); font-size:14px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+@media (max-width:640px) { .grid { grid-template-columns:1fr; } }
+ul { margin:0; padding-left:18px; } li { margin-bottom:6px; }
+table { border-collapse:collapse; margin:4px 0 12px; }
+th, td { text-align:left; padding:6px 16px 6px 0; font-weight:400; }
+kbd { font:600 12px system-ui,sans-serif; background:var(--kbd); border:1px solid var(--line); border-radius:4px; padding:2px 6px; }
+button { font:600 14px system-ui,sans-serif; background:var(--acc); color:var(--card); border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
+button:focus-visible, a:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+a { color:var(--acc); }
+.note { color:var(--mut); font-size:13px; }
+.privacy { background:transparent; }
