@@ -412,3 +412,43 @@ The keyboard shortcuts also capture without moving the mouse: with a menu open, 
 - **Fix (content.js):** if the picked element fits on screen, it is scrolled fully into view before the frame is drawn, so the frame covers all of it. While the page scrolls, the frame moves with the element but stays on screen and, when it can, inside the element (`followRect`). Its size never changes, because the video's size is fixed when recording starts.
 - **T44 record-pick frame:** the real content.js on a test page with a stubbed extension API, picking a 900 × 504 diagram half off screen, a 940 × 5209 article and a 900 × 160 card, then scrolling both ways. ✅ 1.9.1: 0 failures; every frame covers the element on screen, tracks it exactly when it is fully visible and never leaves the screen. ❌ 1.9.0 on the same test: 4 failures, including the frame jumping to 373–1073 after a 373 px scroll, as in the reported recording.
 - **Dropdowns & menus row (popup):** was three bordered boxes with a label squeezed to 136 px and a 103 px row. Now one card like every other row, with the time picker and **?** as small chips in the shortcut slot, and a shorter description ("Open a menu; the page freezes in 5 s"). Row height 70 px, matching its neighbours; checked in light and dark, with keyboard focus.
+
+## 18. 1.9.2: record the whole picked element, even when it's taller than the screen
+
+*Combined with §17:* §17 (pushed from another session as 1.9.1) kept the frame on screen and scrolled a short element fully into view. This section adds the whole-element outline, the travelling window for tall elements, header avoidance and room for the panel. The code keeps §17's scroll-into-view and uses its on-screen clamping for a frame the user has edited.
+
+**Reported:** Record video → Pick element on a long job description (869 × 2414). Only part of it was framed, a fixed site header was inside the frame, and after scrolling the frame drifted half off the screen.
+
+**Root cause:** the frame was the part of the element on screen *at the moment of picking*, at a fixed size. On scroll it moved with the element at that size, so it slid off the screen. Nothing showed that the rest of the element was selected.
+
+**What a recording can do:** a video only shows what's on screen at each moment, so a 2,414px element can't be filmed in one go. The fix makes that clear and makes scrolling through it work:
+
+| | Before | 1.9.2 |
+|---|---|---|
+| What's outlined | Only the part on screen at pick time | **The whole element**, a thin dashed red outline that moves with it |
+| What's recorded | A fixed rectangle that slid off the screen when you scrolled | A **recording window** as wide as the element and as tall as the screen allows. It stays on screen and travels through the element as you scroll, so scrolling while recording films all of it |
+| Fixed site headers | Recorded over the content | The window starts below a fixed or sticky header that covers the top of the element |
+| The control panel | Inside the frame (recorded) when the element filled the screen | The window leaves a strip at the top for the panel, so the panel isn't recorded |
+| Guidance | None | The panel says "Taller than the screen · scroll while recording" |
+
+Elements that fit on screen behave as before: the window is the element. **Edit frame** still lets you set a custom window; after editing, it follows the element's movement like a selected area.
+
+**Tests**
+
+| # | Test |
+|---|---|
+| T47 | Page with a fixed 60px header and a 2400px element: the ready outline covers the whole element (2400px tall); the window starts below the header and leaves room for the panel; the panel shows the scroll hint |
+| T48 | Record, scroll 900px while recording, stop: video size never changes; first frame shows the element's top rows, last frame shows rows about 900px further down; no header or panel pixels in any frame |
+| T49 | Short element (fits on screen): unchanged; the window equals the element, no hint (T1–T24 re-run) |
+
+**Results (Chromium, automated; same testing switch as §10)**
+
+| # | Result |
+|---|---|
+| T47 | ✅ Whole-element outline 620 × 2420 (the 600 × 2400 element plus 10px margin each side). Recording window 600 × 526, starting at y = 116: below the 60px header, with the panel at y 61–100 in the strip above. Scroll hint shown |
+| T48 | ✅ Scrolled 900px while recording. Every frame of the video is 600 × 526. The first frame's centre shows grid row 2, the last frame's row 11 (≈ 900px further). No header or panel pixels in either frame |
+| T49 | ✅ A 500 × 300 element that fits on screen: window 500 × 300, no outline, no hint, video 500 × 300. T1–T24, T26–T42, axe and the Firefox linter re-run and passing |
+
+**Not covered:** the reporter's real page (Robert Half), which I can't open; the test page copies its structure (fixed header, long section, window scrolling). Firefox recording still untested by hand.
+
+**Process note:** the 1.8 audit (§14.1) marked recording a picked element as "by design: a video can only show what's visible" and changed nothing, without saying clearly that a tall element would only be partly framed. That decision should have been raised, not settled silently.

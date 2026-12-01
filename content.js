@@ -85,7 +85,7 @@
     const finish = async r => {
       done();
       await settle(60);
-      if (purpose === 'record') { REC.el = null; recPrepare(r); }
+      if (purpose === 'record') { REC.el = null; REC.whole = false; REC.tall = false; recPrepare(r); }
       chrome.runtime.sendMessage({ t: 'picked', mode: 'area', purpose, dpr: devicePixelRatio, rect: { ...r, vw: innerWidth, vh: innerHeight } });
     };
     const key = e => {
@@ -166,20 +166,20 @@
     const capture = async () => {
       done();
       if (!cur) return;
-      if (purpose === 'record') {                      // record the element; only what is on screen can be recorded
+      if (purpose === 'record') {                      // the whole element is selected (docs/RECORDING_PLAN.md §17)
         let b = cur.getBoundingClientRect();
         // If the whole element fits on screen but is partly scrolled out, bring all of it into view first,
         // so the frame covers the whole element rather than the sliver that happened to be visible.
         if (b.width <= innerWidth && b.height <= innerHeight && (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth)) {
           cur.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
           await settle(60);
-          b = cur.getBoundingClientRect();
         }
-        const x = Math.max(0, b.left), y = Math.max(0, b.top), w = Math.min(innerWidth, b.right) - x, h = Math.min(innerHeight, b.bottom) - y;
-        if (w < 8 || h < 8) return;
-        REC.el = cur; recPrepare({ x, y, w, h });       // the frame follows this element if the page scrolls
+        REC.el = cur; REC.whole = true;
+        const win = recWindow(true);
+        if (!win || win.w < 8 || win.h < 8) return;
+        recPrepare(win);
         await settle(60);
-        chrome.runtime.sendMessage({ t: 'picked', mode: 'area', purpose, dpr: devicePixelRatio, rect: { x, y, w, h, vw: innerWidth, vh: innerHeight } });
+        chrome.runtime.sendMessage({ t: 'picked', mode: 'area', purpose, dpr: devicePixelRatio, rect: { ...REC.rect, vw: innerWidth, vh: innerHeight } });
         return;
       }
       S.el = cur;
@@ -212,6 +212,49 @@
   const fmt = ms => { const s = Math.floor(ms / 1000), z = n => String(n).padStart(2, '0'); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + z(Math.floor(s / 60) % 60) + ':' + z(s % 60); };
   const sendRegion = () => toRecorder('region', { rect: { ...REC.rect, vw: innerWidth, vh: innerHeight, sx: scrollX, sy: scrollY }, vw: innerWidth });
 
+  // A video can only show what's on screen. For a picked element the recording window is as wide as the
+  // element and as tall as the screen allows; it stays on screen and travels through the element as the
+  // page scrolls. It starts below a fixed or sticky site header, and when the element is taller than the
+  // screen it leaves a strip at the top for the control panel so the panel is never recorded.
+  const BAR_ROOM = 56;
+  function headerBottom(el, c) {                       // bottom of a fixed/sticky bar covering the element's top edge
+    const er = el.getBoundingClientRect();
+    const x = Math.min(c.right - 2, Math.max(c.left + 2, (Math.max(er.left, c.left) + Math.min(er.right, c.right)) / 2));
+    let top = c.top;
+    for (let i = 0; i < 4; i++) {
+      const hit = document.elementFromPoint(x, top + 1);
+      if (!hit || hit === el || el.contains(hit)) break;
+      let bar = null;
+      for (let a = hit; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+        const p = getComputedStyle(a).position;
+        if ((p === 'fixed' || p === 'sticky') && !a.contains(el)) { bar = a; break; }
+      }
+      if (!bar) break;
+      const b = bar.getBoundingClientRect().bottom;
+      if (b <= top + 0.5) break;
+      top = b;
+    }
+    return top;
+  }
+  function recWindow(init) {
+    const el = REC.el;
+    if (!el || !document.contains(el)) return REC.rect;
+    const er = el.getBoundingClientRect(), c = clipOf(el);
+    let lo = Math.max(c.top, headerBottom(el, c));
+    if (init) {
+      REC.tall = er.height > c.bottom - lo - 1;
+      REC.win = { w: Math.min(er.width, c.right - c.left), h: REC.tall ? c.bottom - lo - BAR_ROOM - 8 : er.height };
+    }
+    if (REC.tall) lo += BAR_ROOM;
+    const { w, h } = REC.win;
+    lo = Math.min(lo, c.bottom - h);
+    let x = Math.max(er.left, c.left);
+    if (x + w > Math.min(er.right, c.right)) x = Math.min(er.right, c.right) - w;
+    let y = Math.max(er.top, lo);
+    if (y + h > Math.min(er.bottom, c.bottom)) y = Math.max(lo, Math.min(er.bottom, c.bottom) - h);
+    return { x, y, w, h };
+  }
+
   function recPrepare(rect) {
     REC.rect = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
     REC.base = { ...REC.rect };
@@ -227,6 +270,9 @@
       *{box-sizing:border-box}
       .frame{position:fixed;border:3px solid #ef4444;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none}
       .frame.ready{border-style:dashed;border-color:rgba(239,68,68,.8)}
+      .whole{position:fixed;display:none;border:2px dashed rgba(239,68,68,.75);border-radius:6px;pointer-events:none}
+      .hint{font:500 12px/1.2 system-ui,sans-serif;color:#d1d5db;max-width:170px;white-space:normal}
+      .hint[hidden]{display:none}
       .frame.edit{pointer-events:auto;cursor:move;border-style:dashed}
       .frame i{display:none;position:absolute;width:14px;height:14px;background:#fff;border:2px solid #ef4444;border-radius:3px;pointer-events:auto}
       .frame.edit i{display:block}
@@ -248,21 +294,22 @@
       button.stop:hover{background:#b91c1c}
       .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-    const frame = el('div', 'frame');
+    const frame = el('div', 'frame'), whole = el('div', 'whole');
     for (const h of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) { const i = el('i'); i.dataset.h = h; frame.appendChild(i); }
     const count = el('div', 'count'); const num = el('b', '', '3'); count.append(num, el('span', '', 'Recording starts… Back or Esc to wait'));
     const bar = el('div', 'bar'); bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Recording controls'); bar.hidden = true;
     const dot = el('span', 'dot'); dot.setAttribute('aria-hidden', 'true');
     const time = el('span', 'time', '00:00'); time.setAttribute('aria-label', 'Recorded time');
+    const hintEl = el('span', 'hint', 'Taller than the screen · scroll while recording'); hintEl.hidden = true;
     const pause = el('button', '', 'Pause'), edit = el('button', '', 'Edit frame'), stop = el('button', 'stop', 'Stop');
     const back = el('button', '', 'Back'), discard = el('button', '', 'Discard');
     const yes = el('button', 'stop', 'Discard'), no = el('button', '', 'Keep recording');
-    bar.append(dot, time, back, pause, edit, discard, stop, no, yes);
+    bar.append(dot, time, hintEl, back, pause, edit, discard, stop, no, yes);
     const sr = el('div', 'sr'); sr.setAttribute('role', 'status');
-    root.append(style, frame, count, bar, sr);
+    root.append(style, whole, frame, count, bar, sr);
     document.documentElement.appendChild(host);
     REC.host = host;
-    REC.ui = { frame, count, num, bar, dot, time, pause, edit, stop, back, discard, yes, no, sr };
+    REC.ui = { frame, whole, hint: hintEl, count, num, bar, dot, time, pause, edit, stop, back, discard, yes, no, sr };
     pause.addEventListener('click', () => (REC.phase === 'ready' ? startCountdown() : togglePause()));
     edit.addEventListener('click', toggleEdit);
     back.addEventListener('click', backToReady);
@@ -286,8 +333,16 @@
 
   // Keep the frame and bar positioned; for a picked element, follow it when the page scrolls.
   function place() {
-    const { frame, count, bar } = REC.ui, r = REC.rect;
+    const { frame, count, bar, whole, hint } = REC.ui, r = REC.rect;
     Object.assign(frame.style, { left: r.x - 6 + 'px', top: r.y - 6 + 'px', width: r.w + 12 + 'px', height: r.h + 12 + 'px' });
+    const showWhole = REC.whole && REC.el && document.contains(REC.el);
+    if (showWhole) {                                   // the whole element is selected, even the parts off screen
+      const e = REC.el.getBoundingClientRect();
+      const differs = Math.abs(e.top - r.y) > 1 || Math.abs(e.height - r.h) > 1 || Math.abs(e.left - r.x) > 1 || Math.abs(e.width - r.w) > 1;
+      Object.assign(whole.style, { display: differs ? 'block' : 'none', left: e.left - 10 + 'px', top: e.top - 10 + 'px', width: e.width + 20 + 'px', height: e.height + 20 + 'px' });
+    } else whole.style.display = 'none';
+    const wantHint = !!(showWhole && REC.tall && (REC.phase === 'ready' || REC.phase === 'live'));
+    if (hint.hidden === wantHint) hint.hidden = !wantHint;
     const hp = { nw: [0, 0], n: [.5, 0], ne: [1, 0], e: [1, .5], se: [1, 1], s: [.5, 1], sw: [0, 1], w: [0, .5] };
     for (const i of frame.children) { const [fx, fy] = hp[i.dataset.h]; Object.assign(i.style, { left: `calc(${fx * 100}% - 8.5px)`, top: `calc(${fy * 100}% - 8.5px)`, cursor: (i.dataset.h.length === 2 ? (i.dataset.h === 'nw' || i.dataset.h === 'se' ? 'nwse' : 'nesw') : 'ns'.includes(i.dataset.h) ? 'ns' : 'ew') + '-resize' }); }
     Object.assign(count.style, { left: Math.min(innerWidth - 60, Math.max(60, r.x + r.w / 2)) + 'px', top: Math.min(innerHeight - 80, Math.max(80, r.y + r.h / 2)) + 'px' });
@@ -304,8 +359,9 @@
     if (REC.raf || !REC.ui) return;
     REC.raf = requestAnimationFrame(() => {
       REC.raf = 0;
-      if (REC.el && REC.elBase && !REC.editing && document.contains(REC.el)) {
-        REC.rect = followRect(REC.el.getBoundingClientRect());
+      if (REC.whole && REC.el && !REC.editing && document.contains(REC.el)) REC.rect = recWindow(false);
+      else if (REC.el && REC.elBase && !REC.editing && document.contains(REC.el)) {
+        REC.rect = followRect(REC.el.getBoundingClientRect());   // an edited frame: moves with the element, stays on screen
       }
       place();
       if (REC.live) sendRegion();
@@ -351,6 +407,7 @@
       announce((live ? 'Recording paused. ' : '') + 'Drag the frame or its handles, or use the arrow keys to move it and Shift plus arrows to resize it. Press Done or Enter when finished.');
     } else {
       REC.editing = false; frame.classList.remove('edit'); edit.textContent = 'Edit frame'; pause.disabled = false;
+      REC.whole = false;                               // a custom window now: it follows the element's movement
       REC.base = { ...REC.rect };
       if (REC.el) REC.elBase = REC.el.getBoundingClientRect();
       if (live) {
@@ -389,7 +446,7 @@
     removeEventListener('scroll', follow, true); removeEventListener('resize', follow);
     removeEventListener('keydown', REC.cancel, true);
     REC.host?.remove();
-    Object.assign(REC, { host: null, ui: null, live: false, phase: null, editing: false, paused: false, el: null, activeMs: 0, resumedAt: 0 });
+    Object.assign(REC, { host: null, ui: null, live: false, phase: null, editing: false, paused: false, el: null, whole: false, tall: false, activeMs: 0, resumedAt: 0 });
   }
 
   // Ready: frame and panel are shown, nothing is recorded, and the page works normally
@@ -506,9 +563,10 @@
     // Content that spills out of the box (overflow: visible) is still part of what you see: include it.
     return { left: r.left, top: r.top, w: Math.max(r.width, T.ow || 0), h: Math.max(r.height, T.oh || 0) };
   }
-  function tileClip() {                                 // the part of the window where the element can show
+  function tileClip() { return clipOf(T.el); }
+  function clipOf(el) {                                 // the part of the window where the element can show
     let c = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-    for (let a = T.el.parentElement; a && !isRootish(a); a = a.parentElement) {
+    for (let a = el.parentElement; a && !isRootish(a); a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
         const r = a.getBoundingClientRect(), l = r.left + a.clientLeft, t = r.top + a.clientTop;
