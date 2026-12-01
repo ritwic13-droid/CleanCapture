@@ -1,6 +1,6 @@
 # CleanCapture 2.0: plan
 
-Status: **planned** · Design system: **Field** (option C of [DESIGN_SYSTEMS_2.0.md](DESIGN_SYSTEMS_2.0.md)) with a light theme · System spec: [FIELD_DESIGN_SYSTEM.md](FIELD_DESIGN_SYSTEM.md)
+Status: **built, 2.0.0** (QA results in §10) · Design system: **Field** (option C of [DESIGN_SYSTEMS_2.0.md](DESIGN_SYSTEMS_2.0.md)) with a light theme · System spec: [FIELD_DESIGN_SYSTEM.md](FIELD_DESIGN_SYSTEM.md)
 
 This document is the reference for 2.0, kept up to date as the work lands (§9).
 
@@ -108,11 +108,27 @@ A manual Light / Dark / Auto switch is **not** in 2.0. The tokens keep a `[data-
 
 - [x] Design system chosen (Field + Day, follows the system setting)
 - [x] Plan and system spec written
-- [ ] Tokens + generator + contrast script
-- [ ] Popup
-- [ ] Page overlays
-- [ ] Screenshot editor
-- [ ] Video editor and recorder
-- [ ] Welcome page
-- [ ] Store images
-- [ ] QA D1–D9, release 2.0.0
+- [x] Tokens + generator + contrast script (`tokens/build.py`, run by `build.sh`; the build fails on any contrast failure)
+- [x] Popup
+- [x] Page overlays (always Night, from `field-tokens.js`; system fonts on websites)
+- [x] Screenshot editor
+- [x] Video editor and recorder
+- [x] Welcome page
+- [x] Store images (5 screenshots + 2 promo tiles; screenshot 3 shows the Day theme)
+- [x] QA D1–D9, release 2.0.0
+
+## 10. QA results (2.0.0)
+
+| # | Result |
+|---|---|
+| D1 | 26 of 26 contrast pairs pass in both themes (text ≥ 7:1, controls and focus ≥ 3:1) |
+| D2 | axe: 0 violations on popup, editor, video editor, recorder and welcome page, in Night and Day (10 runs) |
+| D3 | Pages follow dark/light emulation; overlays stay Night on any site by design |
+| D4 | Every page: Tab reaches controls with a 3px solid signal ring; recording panel buttons have the same ring |
+| D5 | Popup rows 44px; every other control ≥ 40px. Exceptions: recorder checkboxes are 22px inside 40px clickable label rows; two links inside a sentence on the welcome page (WCAG inline exception) |
+| D6 | Forced colours: controls keep 2px solid borders, focus uses the system Highlight colour |
+| D7 | Reduced motion: 0 animated or transitioning elements on every page; no blinking dot |
+| D8 | Screenshots of every surface in both themes reviewed |
+| D9 | Whole-element grid T26–T32 pass; menu capture T34–T36 pass; recording T13–T24, T37–T46, T50–T51 pass; real Robert Half page: one frame around the 729 × 2480 card, 48 of 48 video frames free of panel and frame pixels; Firefox lint 0 errors |
+
+**Found and fixed during QA:** when a tall element starts near the top of a page that can't scroll higher, the taller 2.0 panel covered the top 20px of the frame. The panel now moves above the frame's top edge when there's room.

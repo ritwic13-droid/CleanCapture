@@ -51,7 +51,7 @@ video { max-width: 100%; max-height: 100%; background: #000; border-radius: 4px;
 
 /* --- Field (tokens/field.css): 2.0 utility layer --- */
 body { font-family: var(--cc-font-ui); -webkit-font-smoothing: antialiased; }
-button { min-height: var(--cc-target-min); border-width: var(--cc-border-control); font-weight: 700; transition: border-color var(--cc-dur-tick) var(--cc-ease-exact), background-color var(--cc-dur-tick) var(--cc-ease-exact); }
+button { min-height: var(--cc-target); border-width: var(--cc-border-control); font-weight: 700; transition: border-color var(--cc-dur-tick) var(--cc-ease-exact), background-color var(--cc-dur-tick) var(--cc-ease-exact); }
 button:not(:disabled):hover { background: var(--cc-surface-raised); border-color: var(--cc-ink); }
 button:not(:disabled):active { background: var(--cc-inverse); color: var(--cc-on-inverse); }
 :focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: var(--cc-focus) solid var(--cc-signal-text) !important; outline-offset: 2px; }
