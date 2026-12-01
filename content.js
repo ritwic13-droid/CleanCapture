@@ -392,7 +392,10 @@
     const bw = bar.offsetWidth, bh = bar.offsetHeight;
     // Keep the bar (and its shadow) at least 16px clear of the recorded region so it never shows in the video.
     let top = r.y - 16 - bh;                                      // above the recorded region's top-right corner
-    if (REC.whole && REC.tall) top = Math.max(0, top);            // the strip above the region is reserved for it: never inside
+    if (REC.whole && REC.tall) {                                  // the strip above the region is reserved for it: never inside
+      const above = f.y - 6 - 8 - bh;                             // also clear of the frame's top edge when there's room
+      top = Math.max(0, above >= 4 ? Math.min(top, above) : top);
+    }
     else if (top < 4) top = r.y + r.h + 16;                       // no room: below the region
     if (top + bh > innerHeight - 4) top = Math.max(4, r.y + 6);   // no room at all: inside (will be visible in the video)
     const left = Math.min(innerWidth - bw - 4, Math.max(4, r.x + r.w + 6 - bw));
