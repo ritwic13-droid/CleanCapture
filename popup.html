@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>CleanCapture</title><link rel="stylesheet" href="popup.css"></head>
+<html lang="en"><head><meta charset="utf-8"><title>CleanCapture</title><link rel="stylesheet" href="tokens/field.css"><link rel="stylesheet" href="popup.css"></head>
 <body>
   <header><img src="icons/32.png" alt="" width="20" height="20"><h1>CleanCapture</h1></header>
   <main>
@@ -9,41 +9,41 @@
     </div>
     <div class="seg" role="radiogroup" aria-label="What to make">
       <label><input type="radio" name="kind" value="shot" checked><span>Screenshot</span></label>
-      <label><input type="radio" name="kind" value="rec"><span>Record video</span></label>
+      <label><input type="radio" name="kind" value="rec"><span>Record</span></label>
     </div>
     <div id="p-shot" role="group" aria-label="Screenshot of">
       <button data-mode="full">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7m-3-3 3 3 3-3"/></svg>
-        <span class="t"><b>Full page</b><span>Scrolls and stitches the whole page</span></span><kbd>Alt+Shift+F</kbd>
+        <span class="t"><b>Capture full page</b><span>Top to bottom, stitched</span></span><kbd>Alt⇧F</kbd>
       </button>
       <button data-mode="element">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M12 12l8 3-3.500 1.500L15 20z"/></svg>
-        <span class="t"><b>Pick element</b><span>Hover to highlight any part, click to capture</span></span><kbd>Alt+Shift+E</kbd>
+        <span class="t"><b>Pick an element</b><span>Hover, then click. Gets all of it</span></span><kbd>Alt⇧E</kbd>
       </button>
       <button data-mode="area">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 3"/></svg>
-        <span class="t"><b>Selected area</b><span>Drag a rectangle</span></span><kbd>Alt+Shift+A</kbd>
+        <span class="t"><b>Drag an area</b><span>Any rectangle on this page</span></span><kbd>Alt⇧A</kbd>
       </button>
       <button data-mode="visible">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
-        <span class="t"><b>This tab</b><span>The part of the page you can see now</span></span><kbd>Alt+Shift+V</kbd>
+        <span class="t"><b>Capture visible area</b><span>What's on screen now</span></span><kbd>Alt⇧V</kbd>
       </button>
       <div class="split">
         <button data-mode="timer" id="menubtn">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="5" rx="1"/><path d="M12.500 5.500l-1 1-1-1"/><rect x="3" y="10" width="18" height="11" rx="1"/><path d="M6 14h9M6 17.500h6"/></svg>
-          <span class="t"><b>Dropdowns &amp; menus</b><span id="menusub">Open a menu; the page freezes in 5 s</span></span>
+          <span class="t"><b>Open menu, then capture</b><span id="menusub">The page freezes in 5 s</span></span>
         </button>
         <span class="ctl">
           <label class="time"><span class="sr-only">Time to open the menu</span>
             <select id="menudelay" title="Time to open the menu"><option value="3">3 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="15">15 s</option></select>
           </label>
-          <button id="menuhelp" class="help" type="button" aria-label="How Dropdowns &amp; menus works" aria-expanded="false" aria-controls="menuinfo">?</button>
+          <button id="menuhelp" class="help" type="button" aria-label="How Open menu, then capture works" aria-expanded="false" aria-controls="menuinfo">?</button>
         </span>
       </div>
       <section id="menuinfo" aria-labelledby="menuinfo-h" hidden>
-        <h2 id="menuinfo-h">Capture a dropdown or hover menu</h2>
+        <h2 id="menuinfo-h">Capture an open menu</h2>
         <ol>
-          <li>Press <b>Start</b>, then open the menu on the page — hover or click it as you normally would.</li>
+          <li>Press <b>Start</b>, then open the menu on the page by hovering or clicking, as usual.</li>
           <li>When the countdown ends, the page <b>freezes</b> as a still picture, so the menu stays open.</li>
           <li><b>Click</b> the part you want, or <b>drag</b> an area. It opens in the editor.</li>
         </ol>
@@ -59,33 +59,33 @@
       </section>
       <button data-open="recorder.html?shot=1">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg>
-        <span class="t"><b>Window or screen</b><span>Another window, app or the whole screen</span></span>
+        <span class="t"><b>Window or screen</b><span>Another app, or your whole screen</span></span>
       </button>
     </div>
     <div id="p-rec" role="group" aria-label="Video of" hidden>
       <button data-rec="element" class="needs-crop">
         <svg class="rec" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M12 12l8 3-3.500 1.500L15 20z"/></svg>
-        <span class="t"><b>Pick element</b><span>Record one part of this page, right here</span></span>
+        <span class="t"><b>Record an element</b><span>Pick it, then record it in place</span></span>
       </button>
       <button data-rec="area" class="needs-crop">
         <svg class="rec" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 3"/></svg>
-        <span class="t"><b>Selected area</b><span>Drag a rectangle on this page and record it</span></span>
+        <span class="t"><b>Record an area</b><span>Drag a rectangle, then record it</span></span>
       </button>
       <button data-open="recorder.html?surface=browser">
         <svg class="rec" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
-        <span class="t"><b>Browser tab</b><span>This tab or any other, with its sound</span></span>
+        <span class="t"><b>Record a tab</b><span>Any tab, with its sound</span></span>
       </button>
       <button data-open="recorder.html?surface=monitor">
         <svg class="rec" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg>
-        <span class="t"><b>Window or screen</b><span>Another window, app or the whole screen</span></span>
+        <span class="t"><b>Record window or screen</b><span>Another app, or your whole screen</span></span>
       </button>
-      <p id="nocrop" class="note" hidden>This browser can't record part of a page. Use Browser tab or Window or screen.</p>
+      <p id="nocrop" class="note" hidden>This browser can't record part of a page. Use Record a tab or Record window or screen.</p>
     </div>
-    <p id="restricted" class="note" hidden>The browser protects this page, so it can't be captured or scripted. <b>Window or screen</b> still works.</p>
+    <p id="restricted" class="note" hidden>This page is protected by the browser. Use <b>Window or screen</b>.</p>
     <p id="err" role="alert"></p>
   </main>
   <footer>
-    <p>No ads · no tracking · captures stay on this device.</p>
+    <p>No ads · No tracking · Stays on this device</p>
     <button id="clear" class="link" type="button">Clear saved captures</button> <span id="cleared" role="status"></span>
     · <button id="keys" class="link" type="button">Keyboard shortcuts</button>
     <p id="ver" class="version"></p>

@@ -1,0 +1,496 @@
+{
+  "$description": "Field, the design system behind CleanCapture. Single source of truth for the extension's pages and in-page overlays. Generated into tokens/field.css and field-tokens.js by tokens/build.py.",
+  "$extensions": {
+    "com.ritwic.system": {
+      "name": "Field",
+      "id": "field",
+      "version": "1.0.0",
+      "license": "MIT (tokens and code). Inter and JetBrains Mono are under the SIL Open Font License 1.1.",
+      "modes": [
+        "night",
+        "day"
+      ],
+      "defaultMode": "night",
+      "cssPrefix": "cc",
+      "modeSelectors": {
+        "night": ":root",
+        "day": "@media (prefers-color-scheme: light) :root:not([data-theme=\"night\"])"
+      },
+      "manualOverride": {
+        "night": ":root[data-theme=\"night\"]",
+        "day": ":root[data-theme=\"day\"]"
+      },
+      "colorScheme": {
+        "night": "dark",
+        "day": "light"
+      },
+      "fonts": {
+        "files": [
+          {
+            "family": "Inter",
+            "file": "fonts/Inter-Variable-latin.woff2",
+            "weight": "100 900"
+          },
+          {
+            "family": "JetBrains Mono",
+            "file": "fonts/JetBrainsMono-600-latin.woff2",
+            "weight": "600"
+          },
+          {
+            "family": "JetBrains Mono",
+            "file": "fonts/JetBrainsMono-700-latin.woff2",
+            "weight": "700"
+          }
+        ]
+      },
+      "contrast": [
+        [
+          "semantic.color.ink",
+          "semantic.color.surface",
+          7
+        ],
+        [
+          "semantic.color.ink",
+          "semantic.color.surface-raised",
+          7
+        ],
+        [
+          "semantic.color.ink",
+          "semantic.color.surface-sunken",
+          7
+        ],
+        [
+          "semantic.color.ink-muted",
+          "semantic.color.surface",
+          7
+        ],
+        [
+          "semantic.color.ink-muted",
+          "semantic.color.surface-raised",
+          7
+        ],
+        [
+          "semantic.color.on-signal",
+          "semantic.color.signal",
+          7
+        ],
+        [
+          "semantic.color.signal-text",
+          "semantic.color.surface",
+          7
+        ],
+        [
+          "semantic.color.signal-text",
+          "semantic.color.surface-raised",
+          7
+        ],
+        [
+          "semantic.color.on-alarm",
+          "semantic.color.alarm",
+          7
+        ],
+        [
+          "semantic.color.on-inverse",
+          "semantic.color.inverse",
+          7
+        ],
+        [
+          "semantic.color.alarm-dot",
+          "semantic.color.surface",
+          3
+        ],
+        [
+          "semantic.color.line-strong",
+          "semantic.color.surface",
+          3
+        ],
+        [
+          "semantic.color.line-strong",
+          "semantic.color.surface-raised",
+          3
+        ]
+      ]
+    }
+  },
+  "primitive": {
+    "color": {
+      "coal": {
+        "950": {
+          "$type": "color",
+          "$value": "#0B0B0C"
+        },
+        "900": {
+          "$type": "color",
+          "$value": "#18181B"
+        },
+        "800": {
+          "$type": "color",
+          "$value": "#232327"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#3A3A3F"
+        },
+        "500": {
+          "$type": "color",
+          "$value": "#71717A"
+        },
+        "300": {
+          "$type": "color",
+          "$value": "#B4B4B8"
+        },
+        "50": {
+          "$type": "color",
+          "$value": "#F5F5F5"
+        }
+      },
+      "chalk": {
+        "0": {
+          "$type": "color",
+          "$value": "#FFFFFF"
+        },
+        "50": {
+          "$type": "color",
+          "$value": "#FAFAF7"
+        },
+        "100": {
+          "$type": "color",
+          "$value": "#F0F0EC"
+        },
+        "200": {
+          "$type": "color",
+          "$value": "#D4D4D0"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#45454B"
+        }
+      },
+      "signal": {
+        "400": {
+          "$type": "color",
+          "$value": "#FF9A4D"
+        },
+        "500": {
+          "$type": "color",
+          "$value": "#FF7A1A"
+        },
+        "800": {
+          "$type": "color",
+          "$value": "#92310F"
+        }
+      },
+      "alarm": {
+        "400": {
+          "$type": "color",
+          "$value": "#EF4444"
+        },
+        "800": {
+          "$type": "color",
+          "$value": "#A3000F"
+        }
+      },
+      "marker": {
+        "400": {
+          "$type": "color",
+          "$value": "#FACC15"
+        }
+      }
+    }
+  },
+  "semantic": {
+    "color": {
+      "surface": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.950}",
+        "$description": "Page and popup background",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.50}"
+            }
+          }
+        }
+      },
+      "surface-raised": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.900}",
+        "$description": "Panels, menus, cards",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.0}"
+            }
+          }
+        }
+      },
+      "surface-sunken": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.800}",
+        "$description": "Wells: canvas area, timeline track",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.100}"
+            }
+          }
+        }
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.50}",
+        "$description": "Text and icons",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.coal.950}"
+            }
+          }
+        }
+      },
+      "ink-muted": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.300}",
+        "$description": "Secondary text",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.700}"
+            }
+          }
+        }
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.700}",
+        "$description": "Dividers (decorative)",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.200}"
+            }
+          }
+        }
+      },
+      "line-strong": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.500}",
+        "$description": "Control borders",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.coal.500}"
+            }
+          }
+        }
+      },
+      "signal": {
+        "$type": "color",
+        "$value": "{primitive.color.signal.500}",
+        "$description": "Primary button fill",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.signal.500}"
+            }
+          }
+        }
+      },
+      "on-signal": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.950}",
+        "$description": "Text on the primary button",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.coal.950}"
+            }
+          }
+        }
+      },
+      "signal-text": {
+        "$type": "color",
+        "$value": "{primitive.color.signal.400}",
+        "$description": "Links, focus ring, chosen outline",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.signal.800}"
+            }
+          }
+        }
+      },
+      "alarm": {
+        "$type": "color",
+        "$value": "{primitive.color.alarm.800}",
+        "$description": "Stop button fill",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.alarm.800}"
+            }
+          }
+        }
+      },
+      "on-alarm": {
+        "$type": "color",
+        "$value": "{primitive.color.chalk.0}",
+        "$description": "Text on Stop",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.0}"
+            }
+          }
+        }
+      },
+      "alarm-dot": {
+        "$type": "color",
+        "$value": "{primitive.color.alarm.400}",
+        "$description": "Live recording dot",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.alarm.800}"
+            }
+          }
+        }
+      },
+      "inverse": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.50}",
+        "$description": "Chosen fill (segmented, tools)",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.coal.950}"
+            }
+          }
+        }
+      },
+      "on-inverse": {
+        "$type": "color",
+        "$value": "{primitive.color.coal.950}",
+        "$description": "Text on the chosen fill",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.chalk.50}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "dimension": {
+    "space": {
+      "1": {
+        "$type": "dimension",
+        "$value": "4px"
+      },
+      "2": {
+        "$type": "dimension",
+        "$value": "8px"
+      },
+      "3": {
+        "$type": "dimension",
+        "$value": "12px"
+      },
+      "4": {
+        "$type": "dimension",
+        "$value": "16px"
+      },
+      "6": {
+        "$type": "dimension",
+        "$value": "24px"
+      },
+      "8": {
+        "$type": "dimension",
+        "$value": "32px"
+      }
+    },
+    "radius": {
+      "control": {
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "panel": {
+        "$type": "dimension",
+        "$value": "10px"
+      }
+    },
+    "border": {
+      "control": {
+        "$type": "dimension",
+        "$value": "2px"
+      },
+      "divider": {
+        "$type": "dimension",
+        "$value": "1px"
+      }
+    },
+    "focus": {
+      "$type": "dimension",
+      "$value": "3px"
+    },
+    "target": {
+      "min": {
+        "$type": "dimension",
+        "$value": "40px"
+      },
+      "popup": {
+        "$type": "dimension",
+        "$value": "44px"
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "ui": {
+        "$type": "fontFamily",
+        "$value": [
+          "Inter",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "sans-serif"
+        ]
+      },
+      "mono": {
+        "$type": "fontFamily",
+        "$value": [
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace"
+        ]
+      }
+    }
+  },
+  "motion": {
+    "duration": {
+      "tick": {
+        "$type": "duration",
+        "$value": "80ms"
+      },
+      "step": {
+        "$type": "duration",
+        "$value": "140ms"
+      }
+    },
+    "ease": {
+      "exact": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

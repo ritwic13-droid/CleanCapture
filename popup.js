@@ -29,7 +29,7 @@ async function start(mode, purpose, seconds) {
 }
 for (const b of document.querySelectorAll('button[data-mode]:not([data-mode=timer])')) b.addEventListener('click', () => start(b.dataset.mode, 'shot'));
 
-// Dropdowns & menus: explain it the first time (and whenever ? is pressed), remember the delay.
+// Open menu, then capture: explain it the first time (and whenever ? is pressed), remember the delay.
 const info = $('#menuinfo'), help = $('#menuhelp');
 // The time to open the menu: a picker beside the button and the same choice in the explainer, kept in sync.
 const DELAYS = ['3', '5', '10', '15'];
@@ -39,7 +39,7 @@ const setDelay = v => {
   v = DELAYS.includes(String(v)) ? String(v) : '5';
   sel.value = v; store.set('menuDelay', v);
   const r = document.querySelector(`input[name=delay][value="${v}"]`); if (r) r.checked = true;
-  $('#menusub').textContent = `Open a menu; the page freezes in ${v} s`;
+  $('#menusub').textContent = `The page freezes in ${v} s`;
 };
 setDelay(store.get('menuDelay') || '5');
 sel.addEventListener('change', () => setDelay(sel.value));
@@ -83,4 +83,4 @@ $('#clear').addEventListener('click', async () => {
 });
 
 // Always show which version is installed.
-$('#ver').textContent = 'Version ' + chrome.runtime.getManifest().version;
+$('#ver').textContent = 'v' + chrome.runtime.getManifest().version;

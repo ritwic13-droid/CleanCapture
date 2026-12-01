@@ -6,6 +6,13 @@
   const settle = (ms = 140) => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms))));
   const root = () => document.scrollingElement || document.documentElement;
   const Z = '2147483647';
+  // Field Night tokens (generated into field-tokens.js from tokens/field.tokens.json). Overlays are instrument chrome: always Night.
+  const FIELD_CSS = globalThis.__FIELD_CSS || '';
+  const F = {};
+  for (const m of FIELD_CSS.matchAll(/--cc-([\w-]+):\s*([^;}]+)/g)) F[m[1].replace(/-(\w)/g, (_, c) => c.toUpperCase())] = m[2].trim();
+  Object.assign(F, Object.fromEntries(Object.entries({ surface: '#0B0B0C', surfaceRaised: '#18181B', ink: '#F5F5F5', inkMuted: '#B4B4B8', lineStrong: '#71717A', signal: '#FF7A1A', signalText: '#FF9A4D', alarm: '#A3000F', alarmDot: '#EF4444' }).filter(([k]) => !F[k])));
+  const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+  const UI = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 
   function addStyle() {
     if (S.style) return;
@@ -52,7 +59,7 @@
     const h = document.createElement('div');
     h.setAttribute('role', 'status');
     h.textContent = text;
-    h.style.cssText = `all:initial;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:${Z};background:#111827;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none`;
+    h.style.cssText = `all:initial;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:${Z};background:${F.surfaceRaised};color:${F.ink};font:500 14px/20px ${UI};padding:10px 14px;border:2px solid ${F.lineStrong};border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none`;
     document.documentElement.appendChild(h);
     return h;
   }
@@ -61,21 +68,21 @@
   const CROSS = 'url("data:image/svg+xml,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g fill="none" stroke-linecap="square">' +
     '<path d="M16 2v10M16 20v10M2 16h10M20 16h10" stroke="#fff" stroke-width="5"/>' +
-    '<path d="M16 2v10M16 20v10M2 16h10M20 16h10" stroke="#111827" stroke-width="2"/></g>' +
-    '<circle cx="16" cy="16" r="2.5" fill="#ef4444" stroke="#fff" stroke-width="1.5"/></svg>') + '") 16 16, crosshair';
+    '<path d="M16 2v10M16 20v10M2 16h10M20 16h10" stroke="#0B0B0C" stroke-width="2"/></g>' +
+    '<circle cx="16" cy="16" r="2.5" fill="#FF7A1A" stroke="#fff" stroke-width="1.5"/></svg>') + '") 16 16, crosshair';
 
   function pickArea(purpose = 'shot') {
     const ov = document.createElement('div');
     ov.style.cssText = `all:initial;position:fixed;inset:0;z-index:${Z};background:rgba(0,0,0,.25)`;
     ov.style.cursor = CROSS;
     const box = document.createElement('div');
-    box.style.cssText = 'all:initial;position:fixed;display:none;border:1px solid #fff;outline:1px dashed #2563eb;box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none';
+    box.style.cssText = `all:initial;position:fixed;display:none;border:1px solid #fff;outline:2px solid ${F.signal};box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none`;
     // Guide lines across the whole window: visible even where a site blocks custom cursors.
-    const line = 'all:initial;position:fixed;display:none;pointer-events:none;background:#111827;box-shadow:0 0 0 1px rgba(255,255,255,.9)';
+    const line = `all:initial;position:fixed;display:none;pointer-events:none;background:${F.surface};box-shadow:0 0 0 1px rgba(255,255,255,.9)`;
     const gx = document.createElement('div'), gy = document.createElement('div');
     gx.style.cssText = line + ';left:0;right:0;height:1px'; gy.style.cssText = line + ';top:0;bottom:0;width:1px';
     const size = document.createElement('div');
-    size.style.cssText = 'all:initial;position:fixed;display:none;pointer-events:none;background:#111827;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.8);font-variant-numeric:tabular-nums';
+    size.style.cssText = `all:initial;position:fixed;display:none;pointer-events:none;background:${F.surface};color:${F.ink};font:600 12px/1 ${MONO};padding:6px 8px;border:2px solid ${F.signal};border-radius:6px;font-variant-numeric:tabular-nums`;
     ov.append(box, gx, gy, size);
     const TIP = (purpose === 'record' ? 'Drag to select the area to record' : 'Drag to select an area') + ' · Enter for the whole visible page · Esc to cancel';
     const tip = hint(TIP);
@@ -127,9 +134,9 @@
   // Inspector-style picker: highlights whatever is under the pointer; click captures that element.
   function pickElement(purpose = 'shot') {
     const box = document.createElement('div');
-    box.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};border:2px solid #2563eb;background:rgba(37,99,235,.18);pointer-events:none;box-sizing:border-box`;
+    box.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};border:2px solid ${F.signal};outline:1px solid ${F.surface};background:rgba(255,122,26,.14);pointer-events:none;box-sizing:border-box`;
     const tag = document.createElement('div');
-    tag.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};background:#1e3a8a;color:#fff;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:2px 6px;border-radius:4px;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis`;
+    tag.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};background:${F.surface};color:${F.ink};font:600 12px/1.4 ${MONO};padding:3px 7px;border:2px solid ${F.signal};border-radius:6px;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis`;
     const tip = hint(`Click the element to ${purpose === 'record' ? 'record' : 'capture'} · ↑ parent · ↓ child · Enter confirm · Esc cancel`);
     document.documentElement.append(box, tag);
     let cur = null, hovered = null;
@@ -290,32 +297,35 @@
     host.style.cssText = `all:initial;position:fixed;inset:0;z-index:${Z};pointer-events:none`;
     const root = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent = `
+    style.textContent = FIELD_CSS + `
       *{box-sizing:border-box}
-      .frame{position:fixed;border:3px solid #ef4444;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none}
-      .frame.ready{border-style:dashed;border-color:rgba(239,68,68,.8)}
-      .whole{position:fixed;display:none;border:2px dashed rgba(239,68,68,.75);border-radius:6px;pointer-events:none}
-      .hint{font:500 12px/1.2 system-ui,sans-serif;color:#d1d5db;max-width:170px;white-space:normal}
+      .frame{position:fixed;border:3px solid var(--cc-alarm-dot);border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none}
+      .frame.ready{border-style:dashed;border-color:var(--cc-signal)}
+      .whole{position:fixed;display:none;border:2px dashed var(--cc-alarm-dot);border-radius:6px;pointer-events:none}
+      .hint{font:500 12px/1.3 ${UI};color:var(--cc-ink-muted);max-width:170px;white-space:normal}
       .hint[hidden]{display:none}
       .frame.edit{pointer-events:auto;cursor:move;border-style:dashed}
-      .frame i{display:none;position:absolute;width:14px;height:14px;background:#fff;border:2px solid #ef4444;border-radius:3px;pointer-events:auto}
+      .frame i{display:none;position:absolute;width:14px;height:14px;background:var(--cc-ink);border:2px solid var(--cc-surface);outline:2px solid var(--cc-signal);border-radius:3px;pointer-events:auto}
       .frame.edit i{display:block}
       .count{position:fixed;display:flex;flex-direction:column;align-items:center;gap:10px;transform:translate(-50%,-50%);pointer-events:none}
-      .count b{display:block;width:104px;height:104px;border-radius:50%;background:rgba(17,24,39,.88);color:#fff;font:700 52px/104px system-ui,sans-serif;text-align:center}
-      .count span{color:#fff;background:rgba(17,24,39,.88);font:500 13px/1 system-ui,sans-serif;padding:7px 12px;border-radius:999px}
-      .bar{position:fixed;display:flex;align-items:center;gap:6px;padding:5px 5px 5px 12px;background:#111827;color:#f9fafb;border-radius:999px;font:600 13px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:auto;white-space:nowrap}
+      .count b{display:block;width:104px;height:104px;border-radius:50%;background:rgba(11,11,12,.92);border:3px solid var(--cc-signal);color:var(--cc-ink);font:700 52px/98px ${MONO};text-align:center}
+      .count span{color:var(--cc-ink);background:var(--cc-surface-raised);border:2px solid var(--cc-line-strong);font:600 14px/1 ${UI};padding:9px 12px;border-radius:6px}
+      .bar{position:fixed;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;background:var(--cc-surface);color:var(--cc-ink);border:2px solid var(--cc-line-strong);border-radius:10px;font:600 13px/1 ${UI};box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:auto;white-space:nowrap}
       .bar[hidden],.count[hidden],button[hidden]{display:none}
-      .dot{width:10px;height:10px;border-radius:50%;background:#ef4444;animation:blink 1.2s infinite}
-      .dot.paused{animation:none;background:#9ca3af;border-radius:2px}
+      .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cc-alarm-dot);animation:blink 1.2s infinite}
+      .dot.paused{animation:none;background:var(--cc-ink-muted);border-radius:2px}
       @keyframes blink{50%{opacity:.2}}
       @media (prefers-reduced-motion: reduce){.dot{animation:none}}
-      .time{font-variant-numeric:tabular-nums;min-width:44px;margin-right:2px}
-      button{all:unset;font:600 12px/1 system-ui,sans-serif;color:#f9fafb;background:#374151;padding:8px 12px;border-radius:999px;cursor:pointer}
-      button:hover{background:#4b5563}
-      button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+      .time{font:700 14px/1 ${MONO};font-variant-numeric:tabular-nums;min-width:48px;margin-right:4px}
+      button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:40px;font:700 12px/1 ${UI};text-transform:uppercase;letter-spacing:.04em;color:var(--cc-ink);background:var(--cc-surface-raised);border:2px solid var(--cc-line-strong);padding:0 12px;border-radius:6px;cursor:pointer}
+      button:hover{border-color:var(--cc-ink)}
+      button:active{background:var(--cc-inverse);color:var(--cc-on-inverse)}
+      button:focus-visible{outline:3px solid var(--cc-signal-text);outline-offset:2px}
       button[disabled]{opacity:.5;cursor:default}
-      button.stop{background:#dc2626}
-      button.stop:hover{background:#b91c1c}
+      button.stop{background:var(--cc-alarm);border-color:var(--cc-alarm);color:var(--cc-on-alarm)}
+      button.stop:hover{border-color:var(--cc-ink)}
+      button.go{background:var(--cc-signal);border-color:var(--cc-signal);color:var(--cc-on-signal)}
+      @media (forced-colors: active){.bar,button,.frame{border-color:CanvasText}button:focus-visible{outline-color:Highlight}}
       .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
     const frame = el('div', 'frame'), whole = el('div', 'whole');
@@ -493,7 +503,7 @@
     if (phase === 'ready') {
       u.frame.classList.add('ready'); u.count.hidden = true; u.dot.classList.add('paused');
       u.time.textContent = 'Ready'; u.time.removeAttribute('aria-label');
-      u.pause.textContent = 'Start recording'; u.pause.className = 'stop'; u.stop.textContent = 'Cancel'; u.stop.className = '';
+      u.pause.textContent = 'Start recording'; u.pause.className = 'go'; u.stop.textContent = 'Cancel'; u.stop.className = '';
     } else if (phase === 'live') {
       u.frame.classList.remove('ready'); u.dot.classList.toggle('paused', REC.paused);
       u.time.textContent = fmt(recElapsed()); u.time.setAttribute('aria-label', 'Recorded time');
@@ -675,7 +685,7 @@
     return new Promise(res => {
       const pill = document.createElement('div');
       pill.setAttribute('role', 'status');
-      pill.style.cssText = `all:initial;position:fixed;top:12px;right:12px;z-index:${Z};pointer-events:none;background:#111827;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.35)`;
+      pill.style.cssText = `all:initial;position:fixed;top:12px;right:12px;z-index:${Z};pointer-events:none;background:${F.surfaceRaised};color:${F.ink};font:700 14px/1.3 ${UI};padding:10px 14px;border:2px solid ${F.lineStrong};border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.35)`;
       let n = seconds;
       const say = () => { pill.textContent = `Open your menu now · capturing in ${n} · + adds 5 s · Esc cancels`; };
       say(); document.documentElement.appendChild(pill);
@@ -720,15 +730,15 @@
     host.style.cssText = `all:initial;position:fixed;inset:0;z-index:${Z}`;
     const rootEl = host.attachShadow({ mode: 'closed' });
     const st = document.createElement('style');
-    st.textContent = `*{box-sizing:border-box}
+    st.textContent = FIELD_CSS + `*{box-sizing:border-box}
       canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
       .shade{position:fixed;inset:0;background:rgba(0,0,0,.12);pointer-events:none}
-      .hl{position:fixed;display:none;border:2px solid #2563eb;background:rgba(37,99,235,.15);pointer-events:none}
-      .sel{position:fixed;display:none;border:1px solid #fff;outline:1px dashed #2563eb;box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none}
-      .tag,.size{position:fixed;display:none;background:#111827;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;white-space:nowrap}
-      .tag{font-family:ui-monospace,Menlo,Consolas,monospace;background:#1e3a8a;border-radius:4px}
-      .bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;font:500 13px/1.4 system-ui,sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 0 0 2px #fff,0 4px 16px rgba(0,0,0,.35);pointer-events:none;max-width:90vw;text-align:center}
-      .bar b{color:#93c5fd}`;
+      .hl{position:fixed;display:none;border:2px solid var(--cc-signal);outline:1px solid var(--cc-surface);background:rgba(255,122,26,.14);pointer-events:none}
+      .sel{position:fixed;display:none;border:1px solid #fff;outline:2px solid var(--cc-signal);box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none}
+      .tag,.size{position:fixed;display:none;background:var(--cc-surface);color:var(--cc-ink);font:600 12px/1 ${MONO};padding:6px 8px;border:2px solid var(--cc-signal);border-radius:6px;pointer-events:none;white-space:nowrap}
+      .tag{max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+      .bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--cc-surface-raised);color:var(--cc-ink);font:500 14px/20px ${UI};padding:10px 14px;border:2px solid var(--cc-line-strong);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none;max-width:90vw;text-align:center}
+      .bar b{color:var(--cc-signal-text)}`;
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     cv.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
     cv.style.cursor = CROSS;

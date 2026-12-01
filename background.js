@@ -124,7 +124,7 @@ function fail(tab, e) {
 async function start(mode, tab, purpose = 'shot', seconds = 5) {
   if (!tab || tab.id == null) throw new Error('No active tab');
   try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['field-tokens.js', 'content.js'] });
   } catch (e) {
     if (mode === 'visible') {      // browser pages can't be scripted but may still be photographed
       const blob = await shot(tab);

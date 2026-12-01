@@ -1,0 +1,114 @@
+/* Generated from tokens/field.tokens.json by tokens/build.py. Do not edit by hand. */
+@font-face { font-family: "Inter"; src: url("../fonts/Inter-Variable-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono-600-latin.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono-700-latin.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --cc-surface: #0B0B0C;
+  --cc-surface-raised: #18181B;
+  --cc-surface-sunken: #232327;
+  --cc-ink: #F5F5F5;
+  --cc-ink-muted: #B4B4B8;
+  --cc-line: #3A3A3F;
+  --cc-line-strong: #71717A;
+  --cc-signal: #FF7A1A;
+  --cc-on-signal: #0B0B0C;
+  --cc-signal-text: #FF9A4D;
+  --cc-alarm: #A3000F;
+  --cc-on-alarm: #FFFFFF;
+  --cc-alarm-dot: #EF4444;
+  --cc-inverse: #F5F5F5;
+  --cc-on-inverse: #0B0B0C;
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-6: 24px;
+  --cc-space-8: 32px;
+  --cc-radius-control: 6px;
+  --cc-radius-panel: 10px;
+  --cc-border-control: 2px;
+  --cc-border-divider: 1px;
+  --cc-focus: 3px;
+  --cc-target: 40px;
+  --cc-target-popup: 44px;
+  --cc-font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --cc-dur-tick: 80ms;
+  --cc-dur-step: 140ms;
+  --cc-ease-exact: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="night"]) {
+    color-scheme: light;
+  --cc-surface: #FAFAF7;
+  --cc-surface-raised: #FFFFFF;
+  --cc-surface-sunken: #F0F0EC;
+  --cc-ink: #0B0B0C;
+  --cc-ink-muted: #45454B;
+  --cc-line: #D4D4D0;
+  --cc-line-strong: #71717A;
+  --cc-signal: #FF7A1A;
+  --cc-on-signal: #0B0B0C;
+  --cc-signal-text: #92310F;
+  --cc-alarm: #A3000F;
+  --cc-on-alarm: #FFFFFF;
+  --cc-alarm-dot: #A3000F;
+  --cc-inverse: #0B0B0C;
+  --cc-on-inverse: #FAFAF7;
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-6: 24px;
+  --cc-space-8: 32px;
+  --cc-radius-control: 6px;
+  --cc-radius-panel: 10px;
+  --cc-border-control: 2px;
+  --cc-border-divider: 1px;
+  --cc-focus: 3px;
+  --cc-target: 40px;
+  --cc-target-popup: 44px;
+  --cc-font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --cc-dur-tick: 80ms;
+  --cc-dur-step: 140ms;
+  --cc-ease-exact: cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+:root[data-theme="day"] {
+  color-scheme: light;
+  --cc-surface: #FAFAF7;
+  --cc-surface-raised: #FFFFFF;
+  --cc-surface-sunken: #F0F0EC;
+  --cc-ink: #0B0B0C;
+  --cc-ink-muted: #45454B;
+  --cc-line: #D4D4D0;
+  --cc-line-strong: #71717A;
+  --cc-signal: #FF7A1A;
+  --cc-on-signal: #0B0B0C;
+  --cc-signal-text: #92310F;
+  --cc-alarm: #A3000F;
+  --cc-on-alarm: #FFFFFF;
+  --cc-alarm-dot: #A3000F;
+  --cc-inverse: #0B0B0C;
+  --cc-on-inverse: #FAFAF7;
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-6: 24px;
+  --cc-space-8: 32px;
+  --cc-radius-control: 6px;
+  --cc-radius-panel: 10px;
+  --cc-border-control: 2px;
+  --cc-border-divider: 1px;
+  --cc-focus: 3px;
+  --cc-target: 40px;
+  --cc-target-popup: 44px;
+  --cc-font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --cc-dur-tick: 80ms;
+  --cc-dur-step: 140ms;
+  --cc-ease-exact: cubic-bezier(0.2, 0, 0, 1);
+}

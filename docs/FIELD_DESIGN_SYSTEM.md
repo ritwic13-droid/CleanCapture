@@ -1,7 +1,7 @@
 # Field: design system handoff
 
 **For:** building the full Field system later and adding it to the **Systems** section of ritwicdesign.com, alongside **Filings** (this portfolio) and **Specimen** (squish.labs).
-**Status:** foundations defined and contrast-checked; components specified; tokens to be built (§9).
+**Status:** built and shipping in CleanCapture 2.0. Tokens: `tokens/field.tokens.json` → `tokens/build.py` → `tokens/field.css` (pages) and `field-tokens.js` (in-page overlays). The build fails if any contrast pair in §4.3 drops below its target.
 
 This file follows the structure of the portfolio's system pages and token files (W3C design-tokens JSON with a `com.ritwic.system` extension, two modes, a CSS prefix and a list of contrast pairs), so the result sits beside Filings and Specimen as a third system.
 
@@ -59,19 +59,22 @@ Two themes share one set of names, so a component never names a colour directly.
 |---|---|
 | `primitive.color.coal.950` | `#0B0B0C` |
 | `primitive.color.coal.900` | `#18181B` |
+| `primitive.color.coal.800` | `#232327` |
 | `primitive.color.coal.700` | `#3A3A3F` |
 | `primitive.color.coal.500` | `#71717A` |
 | `primitive.color.coal.300` | `#B4B4B8` |
 | `primitive.color.coal.50` | `#F5F5F5` |
 | `primitive.color.chalk.0` | `#FFFFFF` |
 | `primitive.color.chalk.50` | `#FAFAF7` |
+| `primitive.color.chalk.100` | `#F0F0EC` |
 | `primitive.color.chalk.200` | `#D4D4D0` |
 | `primitive.color.chalk.700` | `#45454B` |
 | `primitive.color.signal.400` | `#FF9A4D` |
 | `primitive.color.signal.500` | `#FF7A1A` |
-| `primitive.color.signal.800` | `#9A3412` |
+| `primitive.color.signal.800` | `#92310F` |
 | `primitive.color.alarm.400` | `#EF4444` |
 | `primitive.color.alarm.800` | `#A3000F` |
+| `primitive.color.marker.400` | `#FACC15` (highlighter default only) |
 
 ### 4.2 Semantic
 
@@ -79,16 +82,19 @@ Two themes share one set of names, so a component never names a colour directly.
 |---|---|---|---|
 | `color.surface` | coal.950 `#0B0B0C` | chalk.50 `#FAFAF7` | Page and popup background |
 | `color.surface-raised` | coal.900 `#18181B` | chalk.0 `#FFFFFF` | Panels, menus, cards |
+| `color.surface-sunken` | coal.800 `#232327` | chalk.100 `#F0F0EC` | Editor workspace, context bars |
 | `color.ink` | coal.50 `#F5F5F5` | coal.950 `#0B0B0C` | Text, icons |
 | `color.ink-muted` | coal.300 `#B4B4B8` | chalk.700 `#45454B` | Secondary text |
 | `color.line` | coal.700 `#3A3A3F` | chalk.200 `#D4D4D0` | Dividers (decorative) |
 | `color.line-strong` | coal.500 `#71717A` | coal.500 `#71717A` | Control borders |
 | `color.signal` | signal.500 `#FF7A1A` | signal.500 `#FF7A1A` | Primary button fill |
 | `color.on-signal` | coal.950 | coal.950 | Text on the primary button |
-| `color.signal-text` | signal.400 `#FF9A4D` | signal.800 `#9A3412` | Links, focus ring, chosen outline |
+| `color.signal-text` | signal.400 `#FF9A4D` | signal.800 `#92310F` | Links, focus ring, chosen outline |
 | `color.alarm` | alarm.800 `#A3000F` | alarm.800 `#A3000F` | Stop button fill |
 | `color.on-alarm` | chalk.0 `#FFFFFF` | chalk.0 `#FFFFFF` | Text on Stop |
 | `color.alarm-dot` | alarm.400 `#EF4444` | alarm.800 `#A3000F` | Live recording dot |
+| `color.inverse` | coal.50 `#F5F5F5` | coal.950 `#0B0B0C` | Chosen state fill (switch, tool, menu item) |
+| `color.on-inverse` | coal.950 | chalk.50 | Text on a chosen fill |
 
 ### 4.3 Contrast pairs (checked)
 
@@ -99,10 +105,15 @@ Two themes share one set of names, so a component never names a colour directly.
 | ink-muted / surface | 9.5 | 9.1 | 7 |
 | ink-muted / surface-raised | 8.6 | 9.5 | 7 |
 | on-signal / signal | 7.5 | 7.5 | 7 |
-| signal-text / surface | 9.4 | 7.0 | 7 (text), 3 (focus ring) |
+| signal-text / surface | 9.4 | 7.5 | 7 (text), 3 (focus ring) |
+| signal-text / surface-raised | 8.4 | 7.9 | 7 |
+| on-inverse / inverse | 18.0 | 18.8 | 7 |
 | on-alarm / alarm | 8.2 | 8.2 | 7 |
 | alarm-dot / surface | 5.2 | 7.8 | 3 (non-text) |
 | line-strong / surface | 4.1 | 4.6 | 3 (control borders) |
+| line-strong / surface-raised | 3.7 | 4.8 | 3 |
+
+All 26 pairs (including the ones above on `surface-raised` and `surface-sunken`) are checked by `tokens/build.py` on every build.
 
 ---
 
