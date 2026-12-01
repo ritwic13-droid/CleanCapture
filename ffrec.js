@@ -8,7 +8,7 @@ import { addWebmDuration } from './webm.js';
 
 const FPS = 15;
 let R = null;
-const even = n => Math.max(2, Math.round(n / 2) * 2);
+const even = n => Math.max(2, Math.floor(n / 2) * 2);   // round down: rounding up added a 1px dark edge
 const elapsed = () => R.activeMs + (R.resumedAt ? performance.now() - R.resumedAt : 0);
 
 export const ffRecording = () => !!R;
@@ -43,6 +43,16 @@ async function grabLoop(me) {
         g.fillStyle = '#111827'; g.fillRect(0, 0, cv.width, cv.height);
         g.drawImage(bmp, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
         bmp.close();
+        if (r.el) {                                      // a picked element: only the element is ever recorded
+          const k = w / r.w, ox = (cv.width - w) / 2, oy = (cv.height - h) / 2;
+          const ex0 = Math.max(0, ox + (r.el.x - r.x) * k), ex1 = Math.min(cv.width, ox + (r.el.x + r.el.w - r.x) * k);
+          const ey0 = Math.max(0, oy + (r.el.y - r.y) * k), ey1 = Math.min(cv.height, oy + (r.el.y + r.el.h - r.y) * k);
+          g.fillStyle = '#111827';
+          if (ey0 > 0) g.fillRect(0, 0, cv.width, ey0);
+          if (ey1 < cv.height) g.fillRect(0, ey1, cv.width, cv.height - ey1);
+          if (ex0 > 0) g.fillRect(0, 0, ex0, cv.height);
+          if (ex1 < cv.width) g.fillRect(ex1, 0, cv.width - ex1, cv.height);
+        }
       } catch (e) { if (!me.running) break; console.warn('CleanCapture frame:', e); }
     }
     await new Promise(res => setTimeout(res, Math.max(0, 1000 / FPS - (performance.now() - t0))));

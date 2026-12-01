@@ -10,7 +10,7 @@ const R = {
   region: null, vw: 0, vh: 0, W: 0, H: 0, hasAudio: false, discard: false,
   activeMs: 0, resumedAt: 0, ping: null, stopping: false
 };
-const even = n => Math.max(2, Math.round(n / 2) * 2);
+const even = n => Math.max(2, Math.floor(n / 2) * 2);   // round down: rounding up added a 1px dark edge
 const elapsed = () => R.activeMs + (R.resumedAt ? performance.now() - R.resumedAt : 0);
 
 function pickMime() {
@@ -48,6 +48,15 @@ function cropper(track) {
         g.fillStyle = '#111827'; g.fillRect(0, 0, R.W, R.H);
         const ix = Math.max(0, sx), iy = Math.max(0, sy), iw = Math.min(fw, sx + sw) - ix, ih = Math.min(fh, sy + sh) - iy;
         if (iw > 0 && ih > 0) g.drawImage(frame, ix, iy, iw, ih, ox + (ix - sx) * s, oy + (iy - sy) * s, iw * s, ih * s);
+        if (r.el) {                                      // a picked element: only the element is ever recorded
+          const X = v => ox + (v * k - sx) * s, Y = v => oy + (v * k - sy) * s;
+          const ex0 = Math.max(0, X(r.el.x)), ex1 = Math.min(R.W, X(r.el.x + r.el.w)), ey0 = Math.max(0, Y(r.el.y)), ey1 = Math.min(R.H, Y(r.el.y + r.el.h));
+          g.fillStyle = '#111827';
+          if (ey0 > 0) g.fillRect(0, 0, R.W, ey0);
+          if (ey1 < R.H) g.fillRect(0, ey1, R.W, R.H - ey1);
+          if (ex0 > 0) g.fillRect(0, 0, ex0, R.H);
+          if (ex1 < R.W) g.fillRect(ex1, 0, R.W - ex1, R.H);
+        }
         ctl.enqueue(new VideoFrame(cv, { timestamp: frame.timestamp }));
       } finally { frame.close(); }
     }

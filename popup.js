@@ -81,3 +81,6 @@ $('#clear').addEventListener('click', async () => {
   await clearCaptures();
   $('#cleared').textContent = 'Cleared.';
 });
+
+// Always show which version is installed.
+$('#ver').textContent = 'Version ' + chrome.runtime.getManifest().version;

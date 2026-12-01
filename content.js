@@ -175,6 +175,8 @@
           await settle(60);
         }
         REC.el = cur; REC.whole = true;
+        alignTall(cur);                                // a tall element starts at the top of the one frame (§19)
+        await settle(60);
         const win = recWindow(true);
         if (!win || win.w < 8 || win.h < 8) return;
         recPrepare(win);
@@ -210,13 +212,14 @@
   const toRecorder = (t, extra = {}) => chrome.runtime.sendMessage({ target: 'offscreen', t, ...extra }).catch(() => {});
   const recElapsed = () => REC.activeMs + (REC.resumedAt ? performance.now() - REC.resumedAt : 0);
   const fmt = ms => { const s = Math.floor(ms / 1000), z = n => String(n).padStart(2, '0'); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + z(Math.floor(s / 60) % 60) + ':' + z(s % 60); };
-  const sendRegion = () => toRecorder('region', { rect: { ...REC.rect, vw: innerWidth, vh: innerHeight, sx: scrollX, sy: scrollY }, vw: innerWidth });
+  const elBox = () => { if (!(REC.whole && REC.el && document.contains(REC.el))) return null; const e = REC.el.getBoundingClientRect(); return { x: e.left, y: e.top, w: e.width, h: e.height }; };
+  const sendRegion = () => toRecorder('region', { rect: { ...REC.rect, vw: innerWidth, vh: innerHeight, sx: scrollX, sy: scrollY, el: elBox() }, vw: innerWidth });
 
   // A video can only show what's on screen. For a picked element the recording window is as wide as the
   // element and as tall as the screen allows; it stays on screen and travels through the element as the
   // page scrolls. It starts below a fixed or sticky site header, and when the element is taller than the
   // screen it leaves a strip at the top for the control panel so the panel is never recorded.
-  const BAR_ROOM = 56;
+  const BAR_ROOM = 76;                                // panel (up to ~46px with a two-line hint) + 16px gap + margin
   function headerBottom(el, c) {                       // bottom of a fixed/sticky bar covering the element's top edge
     const er = el.getBoundingClientRect();
     const x = Math.min(c.right - 2, Math.max(c.left + 2, (Math.max(er.left, c.left) + Math.min(er.right, c.right)) / 2));
@@ -250,9 +253,30 @@
     lo = Math.min(lo, c.bottom - h);
     let x = Math.max(er.left, c.left);
     if (x + w > Math.min(er.right, c.right)) x = Math.min(er.right, c.right) - w;
+    // Never above the element's top edge; near its end, keep the window inside the element where possible.
     let y = Math.max(er.top, lo);
-    if (y + h > Math.min(er.bottom, c.bottom)) y = Math.max(lo, Math.min(er.bottom, c.bottom) - h);
+    if (er.top <= lo && y + h > er.bottom) y = Math.max(lo, er.bottom - h);
     return { x, y, w, h };
+  }
+  // Scroll a taller-than-screen element so its top edge sits just below the panel strip and any fixed header.
+  function alignTall(el) {
+    const er = el.getBoundingClientRect(), c = clipOf(el);
+    const lo = Math.max(c.top, headerBottom(el, c)) + BAR_ROOM;
+    if (er.height <= c.bottom - lo) return;
+    el.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+    // Sites add their own scroll padding, so measure where it landed and correct it on whatever scrolls.
+    for (let a = el.parentElement, n = 0; n < 3; n++) {
+      const d = el.getBoundingClientRect().top - lo;
+      if (Math.abs(d) < 1) break;
+      let moved = false;
+      for (a = el.parentElement; a; a = a.parentElement) {
+        const sc = a === root() || (/auto|scroll|overlay/.test(getComputedStyle(a).overflowY) && a.scrollHeight > a.clientHeight + 1);
+        if (!sc) continue;
+        const t0 = a.scrollTop; a.scrollTop = t0 + d;
+        if (a.scrollTop !== t0) { moved = true; break; }
+      }
+      if (!moved) { const y0 = scrollY; scrollBy(0, d); if (scrollY === y0) break; }
+    }
   }
 
   function recPrepare(rect) {
@@ -302,17 +326,21 @@
     const time = el('span', 'time', '00:00'); time.setAttribute('aria-label', 'Recorded time');
     const hintEl = el('span', 'hint', 'Taller than the screen · scroll while recording'); hintEl.hidden = true;
     const pause = el('button', '', 'Pause'), edit = el('button', '', 'Edit frame'), stop = el('button', 'stop', 'Stop');
-    const back = el('button', '', 'Back'), discard = el('button', '', 'Discard');
+    const back = el('button', '', 'Back'), discard = el('button', '', 'Discard'), again = el('button', '', 'Pick again');
     const yes = el('button', 'stop', 'Discard'), no = el('button', '', 'Keep recording');
-    bar.append(dot, time, hintEl, back, pause, edit, discard, stop, no, yes);
+    bar.append(dot, time, hintEl, back, pause, edit, again, discard, stop, no, yes);
     const sr = el('div', 'sr'); sr.setAttribute('role', 'status');
     root.append(style, whole, frame, count, bar, sr);
     document.documentElement.appendChild(host);
     REC.host = host;
-    REC.ui = { frame, whole, hint: hintEl, count, num, bar, dot, time, pause, edit, stop, back, discard, yes, no, sr };
+    REC.ui = { frame, whole, hint: hintEl, count, num, bar, dot, time, pause, edit, stop, back, discard, again, yes, no, sr };
     pause.addEventListener('click', () => (REC.phase === 'ready' ? startCountdown() : togglePause()));
     edit.addEventListener('click', toggleEdit);
     back.addEventListener('click', backToReady);
+    again.addEventListener('click', () => {            // wrong element or area: pick again without the popup
+      const wasElement = !!REC.el; recEnd();
+      if (wasElement) pickElement('record'); else pickArea('record');
+    });
     discard.addEventListener('click', askDiscard);
     no.addEventListener('click', keepRecording);
     yes.addEventListener('click', () => {
@@ -334,14 +362,18 @@
   // Keep the frame and bar positioned; for a picked element, follow it when the page scrolls.
   function place() {
     const { frame, count, bar, whole, hint } = REC.ui, r = REC.rect;
-    Object.assign(frame.style, { left: r.x - 6 + 'px', top: r.y - 6 + 'px', width: r.w + 12 + 'px', height: r.h + 12 + 'px' });
+    // One frame, around the whole picked element top to bottom (§19). What's recorded is the part of it
+    // on screen (REC.rect), which isn't drawn separately. While editing, the frame shows that region instead.
+    let f = r;
+    if (REC.whole && !REC.editing && REC.el && document.contains(REC.el)) { const e = REC.el.getBoundingClientRect(); f = { x: e.left, y: e.top, w: e.width, h: e.height }; }
+    Object.assign(frame.style, { left: f.x - 6 + 'px', top: f.y - 6 + 'px', width: f.w + 12 + 'px', height: f.h + 12 + 'px' });
+    whole.style.display = 'none';                      // one frame only: exactly what will be recorded (§19)
     const showWhole = REC.whole && REC.el && document.contains(REC.el);
-    if (showWhole) {                                   // the whole element is selected, even the parts off screen
-      const e = REC.el.getBoundingClientRect();
-      const differs = Math.abs(e.top - r.y) > 1 || Math.abs(e.height - r.h) > 1 || Math.abs(e.left - r.x) > 1 || Math.abs(e.width - r.w) > 1;
-      Object.assign(whole.style, { display: differs ? 'block' : 'none', left: e.left - 10 + 'px', top: e.top - 10 + 'px', width: e.width + 20 + 'px', height: e.height + 20 + 'px' });
-    } else whole.style.display = 'none';
     const wantHint = !!(showWhole && REC.tall && (REC.phase === 'ready' || REC.phase === 'live'));
+    if (wantHint && !hint.dataset.set) {
+      const e = REC.el.getBoundingClientRect();
+      hint.textContent = `${Math.round(e.width)} × ${Math.round(e.height)} · scroll while recording`; hint.dataset.set = '1';
+    }
     if (hint.hidden === wantHint) hint.hidden = !wantHint;
     const hp = { nw: [0, 0], n: [.5, 0], ne: [1, 0], e: [1, .5], se: [1, 1], s: [.5, 1], sw: [0, 1], w: [0, .5] };
     for (const i of frame.children) { const [fx, fy] = hp[i.dataset.h]; Object.assign(i.style, { left: `calc(${fx * 100}% - 8.5px)`, top: `calc(${fy * 100}% - 8.5px)`, cursor: (i.dataset.h.length === 2 ? (i.dataset.h === 'nw' || i.dataset.h === 'se' ? 'nwse' : 'nesw') : 'ns'.includes(i.dataset.h) ? 'ns' : 'ew') + '-resize' }); }
@@ -349,8 +381,9 @@
     if (bar.hidden) return;
     const bw = bar.offsetWidth, bh = bar.offsetHeight;
     // Keep the bar (and its shadow) at least 16px clear of the recorded region so it never shows in the video.
-    let top = r.y - 16 - bh;                                      // above the frame's top-right corner
-    if (top < 4) top = r.y + r.h + 16;                            // no room: below the frame
+    let top = r.y - 16 - bh;                                      // above the recorded region's top-right corner
+    if (REC.whole && REC.tall) top = Math.max(0, top);            // the strip above the region is reserved for it: never inside
+    else if (top < 4) top = r.y + r.h + 16;                       // no room: below the region
     if (top + bh > innerHeight - 4) top = Math.max(4, r.y + 6);   // no room at all: inside (will be visible in the video)
     const left = Math.min(innerWidth - bw - 4, Math.max(4, r.x + r.w + 6 - bw));
     Object.assign(bar.style, { left: left + 'px', top: top + 'px' });
@@ -452,10 +485,10 @@
   // Ready: frame and panel are shown, nothing is recorded, and the page works normally
   // (the frame ignores the mouse). Start recording → countdown → recording.
   // Which controls the panel shows in each phase (see docs/RECORDING_PLAN.md §12–13).
-  const PHASE_BUTTONS = { ready: ['pause', 'edit', 'stop'], countdown: ['back'], live: ['pause', 'edit', 'discard', 'stop'], confirm: ['no', 'yes'] };
+  const PHASE_BUTTONS = { ready: ['pause', 'edit', 'again', 'stop'], countdown: ['back'], live: ['pause', 'edit', 'discard', 'stop'], confirm: ['no', 'yes'] };
   function setPhase(phase) {
     const u = REC.ui; REC.phase = phase;
-    for (const k of ['back', 'pause', 'edit', 'discard', 'stop', 'no', 'yes']) { u[k].hidden = !PHASE_BUTTONS[phase].includes(k); u[k].disabled = false; }
+    for (const k of ['back', 'pause', 'edit', 'again', 'discard', 'stop', 'no', 'yes']) { u[k].hidden = !PHASE_BUTTONS[phase].includes(k); u[k].disabled = false; }
     u.bar.hidden = false;
     if (phase === 'ready') {
       u.frame.classList.add('ready'); u.count.hidden = true; u.dot.classList.add('paused');
@@ -530,7 +563,7 @@
       await settle(120);                                  // make sure the number is gone from the screen first
       if (!REC.ui || REC.phase !== 'countdown') return;
       const r = await chrome.runtime.sendMessage({ t: 'recGo', dpr: devicePixelRatio,
-        rect: { ...REC.rect, vw: innerWidth, vh: innerHeight, sx: scrollX, sy: scrollY } }).catch(e => ({ ok: false, error: e.message }));
+        rect: { ...REC.rect, vw: innerWidth, vh: innerHeight, sx: scrollX, sy: scrollY, el: elBox() } }).catch(e => ({ ok: false, error: e.message }));
       if (!REC.ui) return;
       if (r?.ok) recLive();
       else { recEnd(); const h = hint('Could not start recording: ' + (r?.error || 'unknown error')); setTimeout(() => h.remove(), 5000); }

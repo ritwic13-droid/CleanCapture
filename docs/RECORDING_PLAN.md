@@ -452,3 +452,64 @@ Elements that fit on screen behave as before: the window is the element. **Edit 
 **Not covered:** the reporter's real page (Robert Half), which I can't open; the test page copies its structure (fixed header, long section, window scrolling). Firefox recording still untested by hand.
 
 **Process note:** the 1.8 audit (§14.1) marked recording a picked element as "by design: a video can only show what's visible" and changed nothing, without saying clearly that a tall element would only be partly framed. That decision should have been raised, not settled silently.
+
+## 19. 1.9.3: one frame, and Pick again
+
+**Reported:** after picking a tall section on a job page, two dashed red frames appeared: one around the section, and one higher up covering "Search more jobs" above it. Suggested fix: a way to deselect a frame, or to choose one, the other or both.
+
+**Cause:** 1.9.2 drew two things in the same style: an outline of the whole element and the recording window. When the element started part way down the screen, the window, which is screen-height, was pulled up to fit and covered content above the element.
+
+**Decision (UX strategy, kept simple)**
+
+- **Job:** record exactly the part of the page I picked.
+- **Real problem:** "I can't tell what will be recorded", not "I need to choose between frames". The second frame wasn't something the user picked.
+
+| Option | Verdict |
+|---|---|
+| A. Deselect button per frame | Treats the symptom; asks the user to clean up after the tool |
+| B. Choose one / other / both / cancel | Exposes an internal detail; "both" doesn't match anything the user picked |
+| **C. One frame, around the whole element** | **Chosen:** removes the ambiguity at its source |
+
+Option C needs two supporting changes:
+1. **Pick again** in the ready panel, for when the picker grabbed the wrong element (one level too high or too low), so the user doesn't have to go back through the popup.
+2. The panel states the element's size and "scroll while recording", which replaces the second outline as the cue that the element continues off screen.
+
+**Hypothesis:** with one frame that starts at the element's top edge, users start recording without second-guessing what's in it. **Signal:** on the reported page, one frame appears and starts at "Sr Product Designer".
+
+**Clarified by the reporter:** of the two frames, the wanted one is the one stretching **top to bottom** around the whole element; the unwanted one covered only the part on screen. (A first draft of this fix kept the wrong one; corrected before release.)
+
+**Behaviour**
+- **One frame, around the whole element**, top to bottom, moving with it as you scroll. There's no second frame.
+- **What's recorded is the part of that element on screen**, inside the frame, below any fixed header and the panel strip. Scrolling while recording films all of it. This region isn't drawn; it's simply what the frame holds on screen.
+- Picking an element taller than the screen scrolls it so its top edge sits just below the panel's strip, so recording starts at the element's top.
+- The panel says, for example, "845 × 2414 · scroll while recording".
+- **Edit frame** switches to editing the recorded region directly (with handles), as before.
+- **Pick again** (ready step only) closes the frame and reopens the same picker: element or area.
+
+**Tests**
+
+| # | Test |
+|---|---|
+| T50 | Tall element starting mid-screen, page header not fixed (like the report): after picking, exactly one frame, around the whole element (its full height); first video frame shows the element's first rows; nothing from above the element in any frame |
+| T51 | Pick again reopens the element picker; picking a different element frames that one |
+| T52 | Re-run T47–T49 and all earlier recording tests |
+
+**Results, 1.9.3 (one frame, Pick again, robust alignment, masking)**
+
+Tested on the **reporter's real page** (roberthalf.com job 02310-0013544373), using a session environment allowed to reach roberthalf.com, resources.roberthalfonline.com and s7d9.scene7.com:
+
+| Check | Result |
+|---|---|
+| Picker label | `div.sc-jEACwC.jxuRCZ 729 × 2480` (the reporter saw 845 × 2414 at their window size) |
+| Ready state | **1** frame, exactly the card (80, 76, 729 × 2480); panel above it at y 21–60; hint "729 × 2480 · scroll while recording" |
+| Video, every frame (19 sampled) | Constant 728 × 816; starts at the card's top edge; no panel pixels; once scrolled past the card's end, the area below it is masked dark instead of showing the rest of the page |
+
+**Found and fixed during this round:**
+1. **The panel was recorded** when the reserved strip (56px) was smaller than the panel plus its gap. Now 76px, and the panel can never be placed inside the recorded region.
+2. **The site's own scroll padding** (78px on Robert Half) moved the card lower than intended, leaving a dark band. The alignment now measures where the card landed and corrects it.
+3. **Content below the card** was recorded after scrolling past its end. The recorder now masks everything outside the picked element.
+4. **A 1px dark edge** on odd widths: the video size now rounds down.
+
+Also new: the popup always shows the installed version at the bottom.
+
+**Open:** in one of five runs of the 1.7 test file, pressing **Stop recording** in the popup didn't open the editor within 20 s. It passed on four re-runs and I couldn't reproduce it. If you ever see Stop in the popup do nothing, use Stop on the page panel and tell me.
