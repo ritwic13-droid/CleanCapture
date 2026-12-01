@@ -39,7 +39,7 @@ const setDelay = v => {
   v = DELAYS.includes(String(v)) ? String(v) : '5';
   sel.value = v; store.set('menuDelay', v);
   const r = document.querySelector(`input[name=delay][value="${v}"]`); if (r) r.checked = true;
-  $('#menusub').textContent = `${v} seconds to open a menu, then the page freezes so you can capture it`;
+  $('#menusub').textContent = `Open a menu; the page freezes in ${v} s`;
 };
 setDelay(store.get('menuDelay') || '5');
 sel.addEventListener('change', () => setDelay(sel.value));

@@ -40,10 +40,16 @@ main #recnow button { display:inline-block; width:auto; min-height:0; margin:0; 
 main #recnow button:hover { background:#991b1b; }
 @keyframes blink { 50% { opacity:.25; } }
 @media (prefers-reduced-motion: reduce) { #recnow .live { animation:none; } }
-/* Dropdowns & menus: main button plus a help button */
-.split { display:flex; gap:6px; margin-bottom:8px; }
-.split > button[data-mode] { margin-bottom:0; flex:1; }
-main .split button.help { flex:none; width:36px; min-height:0; padding:0; justify-content:center; font:700 14px system-ui,sans-serif; color:var(--acc); }
+/* Dropdowns & menus: one card like every other row. The main button fills the card; the time picker and
+   help sit inside its right edge as small chips, in the slot the other rows use for their shortcut. */
+.split { position:relative; display:flex; align-items:center; margin-bottom:8px; border:1px solid var(--line); border-radius:8px; transition:background-color .15s, border-color .15s; }
+.split:has(> button[data-mode]:hover:not(:disabled)) { background:var(--hov); border-color:var(--acc); }
+main .split > button[data-mode] { flex:1; min-width:0; margin:0; border:0; border-radius:7px; background:none; padding-right:4px; }
+main .split > button[data-mode]:hover { background:none; }
+main .split > button[data-mode]:focus-visible { outline-offset:-2px; }
+.split .ctl { flex:none; display:flex; align-items:center; gap:4px; padding-right:10px; }
+main .split .ctl button.help { width:26px; height:26px; min-height:0; margin:0; padding:0; justify-content:center; border-radius:50%; background:var(--kbd); border-color:transparent; font:700 12px system-ui,sans-serif; color:var(--mut); }
+main .split .ctl button.help:hover, main .split .ctl button.help[aria-expanded="true"] { color:var(--acc); border-color:var(--acc); background:var(--kbd); }
 #menuinfo { border:1px solid var(--acc); border-radius:8px; padding:12px; margin-bottom:8px; }
 #menuinfo h2 { font-size:13px; margin:0 0 6px; }
 #menuinfo ol { margin:0 0 10px; padding-left:18px; color:var(--fg); }
@@ -60,6 +66,10 @@ main #menuinfo .actions button { width:auto; min-height:0; margin:0; padding:7px
 main #menuinfo .actions button.primary { background:var(--acc); border-color:var(--acc); color:var(--bg); }
 main button:disabled { opacity:.45; cursor:not-allowed; }
 main button:disabled:hover { background:none; border-color:var(--line); }
-main .split .time select { height:100%; min-height:44px; padding:0 6px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:600 12px system-ui,sans-serif; cursor:pointer; }
+main .split .time { display:block; }
+main .split .time select { appearance:none; -webkit-appearance:none; height:26px; padding:0 20px 0 8px; border:1px solid transparent; border-radius:13px; background:var(--kbd) no-repeat right 7px center / 8px 5px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); color:var(--fg); font:600 12px system-ui,sans-serif; cursor:pointer; }
+main .split .time select:hover:not(:disabled) { border-color:var(--acc); }
+main .split .time select:disabled { opacity:.45; cursor:not-allowed; }
+main .split .time select option { background:var(--bg); color:var(--fg); }
 main .split .time select:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

@@ -166,8 +166,15 @@
     const capture = async () => {
       done();
       if (!cur) return;
-      if (purpose === 'record') {                      // record the part of the element that is on screen
-        const b = cur.getBoundingClientRect();
+      if (purpose === 'record') {                      // record the element; only what is on screen can be recorded
+        let b = cur.getBoundingClientRect();
+        // If the whole element fits on screen but is partly scrolled out, bring all of it into view first,
+        // so the frame covers the whole element rather than the sliver that happened to be visible.
+        if (b.width <= innerWidth && b.height <= innerHeight && (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth)) {
+          cur.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+          await settle(60);
+          b = cur.getBoundingClientRect();
+        }
         const x = Math.max(0, b.left), y = Math.max(0, b.top), w = Math.min(innerWidth, b.right) - x, h = Math.min(innerHeight, b.bottom) - y;
         if (w < 8 || h < 8) return;
         REC.el = cur; recPrepare({ x, y, w, h });       // the frame follows this element if the page scrolls
@@ -298,12 +305,27 @@
     REC.raf = requestAnimationFrame(() => {
       REC.raf = 0;
       if (REC.el && REC.elBase && !REC.editing && document.contains(REC.el)) {
-        const b = REC.el.getBoundingClientRect();
-        REC.rect = { ...REC.base, x: REC.base.x + b.left - REC.elBase.left, y: REC.base.y + b.top - REC.elBase.top };
+        REC.rect = followRect(REC.el.getBoundingClientRect());
       }
       place();
       if (REC.live) sendRegion();
     });
+  }
+
+  // Where the frame goes after the page scrolls. The size never changes (the video's size is fixed when
+  // recording starts); the frame moves with the element, but stays on screen and, when it can, inside the
+  // element. Before this, it slid by the scroll distance with no limits, so for a tall element it drifted
+  // onto unrelated content, and for a partly visible one it kept only the part first seen.
+  function followRect(b) {
+    const r = REC.base, W = innerWidth, H = innerHeight;
+    const axis = (want, size, lo, hi, max) => {
+      const a = Math.max(0, lo), z = Math.min(max, hi) - size;   // inside the element and the screen
+      if (a <= z) return Math.min(z, Math.max(a, want));
+      return Math.min(max - size, Math.max(0, want));            // the element can't hold the frame: just stay on screen
+    };
+    return { ...r,
+      x: axis(r.x + b.left - REC.elBase.left, r.w, b.left, b.right, W),
+      y: axis(r.y + b.top - REC.elBase.top, r.h, b.top, b.bottom, H) };
   }
 
   function announce(t) { REC.ui.sr.textContent = t; }

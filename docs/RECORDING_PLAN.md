@@ -1,6 +1,6 @@
 # In-page recording: plan and reference
 
-Status: **1.9.0 done** (Chrome tested; Firefox needs a manual check) · Version: **1.9.0** · This document is the source of truth for the change. It is updated as the work lands (see "Progress").
+Status: **1.9.1 done** (Chrome tested; Firefox needs a manual check) · Version: **1.9.1** · This document is the source of truth for the change. It is updated as the work lands (see "Progress").
 
 ## 1. Problem
 
@@ -405,3 +405,10 @@ The keyboard shortcuts also capture without moving the mouse: with a menu open, 
 - **"Timer" renamed "Dropdowns & menus"**, with a menu icon, a first-use explainer, a **?** help button, a time picker (3/5/10/15 s, remembered) and **+** during the countdown to add 5 s.
 - **Brand:** [BRAND.md](BRAND.md) sets the idea ("The whole thing. Nothing else."), voice, colours, type, the viewfinder motif and the store-image system. The store copy, welcome page and all seven store images follow it. The images are now illustrated product scenes, not screenshots.
 - **T43 regression:** whole-element tests T26–T32 (exact size, every cell), Dropdowns & menus tests T34–T36, picker sizes, screenshot editor, recording tests T1–T24, axe on every page, Firefox linter. Results in the 1.9.0 commit message and below.
+
+## 17. 1.9.1: record-pick frame fix, Dropdowns & menus row
+
+- **Bug (found in real use):** recording a picked element framed the wrong part of the page. At the click, the code kept only the part of the element that was on screen, as a fixed box, then slid that box by the scroll distance with no limits. A tall element (a whole article) dragged a screen-sized box onto unrelated content; an element that was half on screen stayed half-framed even after it was scrolled fully into view.
+- **Fix (content.js):** if the picked element fits on screen, it is scrolled fully into view before the frame is drawn, so the frame covers all of it. While the page scrolls, the frame moves with the element but stays on screen and, when it can, inside the element (`followRect`). Its size never changes, because the video's size is fixed when recording starts.
+- **T44 record-pick frame:** the real content.js on a test page with a stubbed extension API, picking a 900 × 504 diagram half off screen, a 940 × 5209 article and a 900 × 160 card, then scrolling both ways. ✅ 1.9.1: 0 failures; every frame covers the element on screen, tracks it exactly when it is fully visible and never leaves the screen. ❌ 1.9.0 on the same test: 4 failures, including the frame jumping to 373–1073 after a 373 px scroll, as in the reported recording.
+- **Dropdowns & menus row (popup):** was three bordered boxes with a label squeezed to 136 px and a 103 px row. Now one card like every other row, with the time picker and **?** as small chips in the shortcut slot, and a shorter description ("Open a menu; the page freezes in 5 s"). Row height 70 px, matching its neighbours; checked in light and dark, with keyboard focus.
