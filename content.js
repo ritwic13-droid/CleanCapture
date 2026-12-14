@@ -6,11 +6,19 @@
   const settle = (ms = 140) => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms))));
   const root = () => document.scrollingElement || document.documentElement;
   const Z = '2147483647';
-  // Field Night tokens (generated into field-tokens.js from tokens/field.tokens.json). Overlays are instrument chrome: always Night.
+  // Lens Night tokens (generated into field-tokens.js from tokens/field.tokens.json). Overlays are instrument chrome: always Night.
   const FIELD_CSS = globalThis.__FIELD_CSS || '';
   const F = {};
   for (const m of FIELD_CSS.matchAll(/--cc-([\w-]+):\s*([^;}]+)/g)) F[m[1].replace(/-(\w)/g, (_, c) => c.toUpperCase())] = m[2].trim();
-  Object.assign(F, Object.fromEntries(Object.entries({ surface: '#0B0B0C', surfaceRaised: '#18181B', ink: '#F5F5F5', inkMuted: '#B4B4B8', lineStrong: '#71717A', signal: '#FF7A1A', signalText: '#FF9A4D', alarm: '#A3000F', alarmDot: '#EF4444' }).filter(([k]) => !F[k])));
+  Object.assign(F, Object.fromEntries(Object.entries({ surface: '#07080A', surfaceRaised: '#111316', ink: '#EEF1EC', inkMuted: '#AEB5B0', lineStrong: '#7C848E', signal: '#C6FF3D', signalText: '#C6FF3D', alarm: '#A3000F', alarmDot: '#FF5A5A' }).filter(([k]) => !F[k])));
+  // Lens viewfinder corners on whatever is being framed: lime marks inside a lime line, with a dark
+  // outline outside it so the frame reads on light and dark websites alike.
+  const CORNERS = (c = F.signal, l = 18, t = 4) => {
+    const g = `linear-gradient(${c},${c})`, h = `${l}px ${t}px`, v = `${t}px ${l}px`;
+    return `background-image:${Array(8).fill(g).join(',')};background-repeat:no-repeat;` +
+      `background-size:${[h, v, h, v, h, v, h, v].join(',')};` +
+      'background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%';
+  };
   const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
   const UI = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 
@@ -94,20 +102,20 @@
     '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g fill="none" stroke-linecap="square">' +
     '<path d="M16 2v10M16 20v10M2 16h10M20 16h10" stroke="#fff" stroke-width="5"/>' +
     '<path d="M16 2v10M16 20v10M2 16h10M20 16h10" stroke="#0B0B0C" stroke-width="2"/></g>' +
-    '<circle cx="16" cy="16" r="2.5" fill="#FF7A1A" stroke="#fff" stroke-width="1.5"/></svg>') + '") 16 16, crosshair';
+    '<circle cx="16" cy="16" r="2.5" fill="#C6FF3D" stroke="#07080A" stroke-width="1.5"/></svg>') + '") 16 16, crosshair';
 
   function pickArea(purpose = 'shot') {
     const ov = document.createElement('div');
     ov.style.cssText = `all:initial;position:fixed;inset:0;z-index:${Z};background:rgba(0,0,0,.25)`;
     ov.style.cursor = CROSS;
     const box = document.createElement('div');
-    box.style.cssText = `all:initial;position:fixed;display:none;border:1px solid #fff;outline:2px solid ${F.signal};box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none`;
+    box.style.cssText = `all:initial;position:fixed;display:none;border:2px solid ${F.signal};outline:1px solid ${F.surface};${CORNERS()};box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none;box-sizing:border-box`;
     // Guide lines across the whole window: visible even where a site blocks custom cursors.
     const line = `all:initial;position:fixed;display:none;pointer-events:none;background:${F.surface};box-shadow:0 0 0 1px rgba(255,255,255,.9)`;
     const gx = document.createElement('div'), gy = document.createElement('div');
     gx.style.cssText = line + ';left:0;right:0;height:1px'; gy.style.cssText = line + ';top:0;bottom:0;width:1px';
     const size = document.createElement('div');
-    size.style.cssText = `all:initial;position:fixed;display:none;pointer-events:none;background:${F.surface};color:${F.ink};font:600 12px/1 ${MONO};padding:6px 8px;border:2px solid ${F.signal};border-radius:6px;font-variant-numeric:tabular-nums`;
+    size.style.cssText = `all:initial;position:fixed;display:none;pointer-events:none;background:${F.surface};color:${F.ink};font:600 12px/1 ${MONO};padding:6px 8px;border:1px solid ${F.signal};border-radius:8px;font-variant-numeric:tabular-nums`;
     ov.append(box, gx, gy, size);
     const TIP = (purpose === 'record' ? 'Drag to select the area to record' : 'Drag to select an area') + ' · Enter for the whole visible page · Esc to cancel';
     const tip = hint(TIP);
@@ -159,9 +167,9 @@
   // Inspector-style picker: highlights whatever is under the pointer; click captures that element.
   function pickElement(purpose = 'shot') {
     const box = document.createElement('div');
-    box.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};border:2px solid ${F.signal};outline:1px solid ${F.surface};background:rgba(255,122,26,.14);pointer-events:none;box-sizing:border-box`;
+    box.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};border:2px solid ${F.signal};outline:1px solid ${F.surface};background-color:rgba(198,255,61,.10);${CORNERS()};pointer-events:none;box-sizing:border-box`;
     const tag = document.createElement('div');
-    tag.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};background:${F.surface};color:${F.ink};font:600 12px/1.4 ${MONO};padding:3px 7px;border:2px solid ${F.signal};border-radius:6px;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis`;
+    tag.style.cssText = `all:initial;position:fixed;display:none;z-index:${Z};background:${F.surface};color:${F.ink};font:600 12px/1.4 ${MONO};padding:3px 7px;border:1px solid ${F.signal};border-radius:8px;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis`;
     const tip = hint(`Click the element to ${purpose === 'record' ? 'record' : 'capture'} · ↑ parent · ↓ child · Enter confirm · Esc cancel`);
     document.documentElement.append(box, tag);
     let cur = null, hovered = null;
@@ -758,9 +766,9 @@
     st.textContent = FIELD_CSS + `*{box-sizing:border-box}
       canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
       .shade{position:fixed;inset:0;background:rgba(0,0,0,.12);pointer-events:none}
-      .hl{position:fixed;display:none;border:2px solid var(--cc-signal);outline:1px solid var(--cc-surface);background:rgba(255,122,26,.14);pointer-events:none}
-      .sel{position:fixed;display:none;border:1px solid #fff;outline:2px solid var(--cc-signal);box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none}
-      .tag,.size{position:fixed;display:none;background:var(--cc-surface);color:var(--cc-ink);font:600 12px/1 ${MONO};padding:6px 8px;border:2px solid var(--cc-signal);border-radius:6px;pointer-events:none;white-space:nowrap}
+      .hl{position:fixed;display:none;border:2px solid var(--cc-signal);outline:1px solid var(--cc-surface);background-color:rgba(198,255,61,.10);${CORNERS()};pointer-events:none;box-sizing:border-box}
+      .sel{position:fixed;display:none;border:2px solid var(--cc-signal);outline:1px solid var(--cc-surface);${CORNERS()};box-shadow:0 0 0 99999px rgba(0,0,0,.45);pointer-events:none;box-sizing:border-box}
+      .tag,.size{position:fixed;display:none;background:var(--cc-surface);color:var(--cc-ink);font:600 12px/1 ${MONO};padding:6px 8px;border:1px solid var(--cc-signal);border-radius:8px;pointer-events:none;white-space:nowrap}
       .tag{max-width:90vw;overflow:hidden;text-overflow:ellipsis}
       .bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--cc-surface-raised);color:var(--cc-ink);font:500 14px/20px ${UI};padding:10px 14px;border:2px solid var(--cc-line-strong);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none;max-width:90vw;text-align:center}
       .bar b{color:var(--cc-signal-text)}`;

@@ -1,4 +1,4 @@
-/* Field design system: values come from tokens/field.css (generated from tokens/field.tokens.json). */
+/* Lens design system: values come from tokens/field.css (generated from tokens/field.tokens.json). */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { display: flex; flex-direction: column; background: var(--cc-surface-raised); color: var(--cc-ink); font: 13px/1.4 system-ui, sans-serif; }
@@ -68,3 +68,19 @@ kbd, #zlabel, #time, .time, output { font-family: var(--cc-font-mono); font-vari
 @media (forced-colors: active) { button { border-color: CanvasText; } :focus-visible { outline-color: Highlight !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 input[type=range] { height: 40px; margin: 0; }
+
+/* --- Lens layer (tokens/field.css). Lime is a fill, never text on light: shapes on it carry --cc-signal-edge,
+   text on it is --cc-on-signal (16:1 in both themes). --- */
+button, select, input[type=color] { border-width: var(--cc-border-control); border-radius: var(--cc-radius-control); }
+button.primary, button[aria-pressed=true], button.active, .menu button[aria-checked=true] {
+  background: var(--cc-signal) !important; border-color: var(--cc-signal-edge) !important; color: var(--cc-on-signal) !important; }
+button.primary:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-signal-edge) 35%, transparent); }
+input[type=checkbox], input[type=range] { accent-color: var(--cc-signal-edge) !important; }
+kbd { font-family: var(--cc-font-mono); border-width: 1px; }
+#bar { min-height: 56px; }
+#stage textarea { border-color: var(--cc-signal-edge); }
+#textlayer div { background: rgba(198,255,61,.14); }
+#textlayer div::selection { background: rgba(132,186,0,.45); }
+#zlabel { color: var(--cc-ink-muted); font-size: 12px; }
+#scroller { background-color: var(--cc-surface-sunken); background-image: linear-gradient(var(--cc-line) 1px, transparent 1px), linear-gradient(90deg, var(--cc-line) 1px, transparent 1px); background-size: 24px 24px; }
+.ctx span { font: 600 11px/14px var(--cc-font-mono); letter-spacing: .08em; text-transform: uppercase; }

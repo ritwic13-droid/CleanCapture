@@ -1,4 +1,4 @@
-/* Field design system: values come from tokens/field.css (generated from tokens/field.tokens.json). */
+/* Lens design system: values come from tokens/field.css (generated from tokens/field.tokens.json). */
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--cc-surface-raised); color: var(--cc-ink); font: 15px/1.5 system-ui, sans-serif; display: flex; justify-content: center; padding: 48px 16px; }
 main { width: 100%; max-width: 640px; }
@@ -44,3 +44,12 @@ button.danger, button.stop { background: var(--cc-alarm) !important; border-colo
 kbd, #zlabel, #time, .time, output { font-family: var(--cc-font-mono); font-variant-numeric: tabular-nums; }
 @media (forced-colors: active) { button { border-color: CanvasText; } :focus-visible { outline-color: Highlight !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* --- Lens layer (tokens/field.css). Lime is a fill, never text on light: shapes on it carry --cc-signal-edge,
+   text on it is --cc-on-signal (16:1 in both themes). --- */
+button, select, input[type=color] { border-width: var(--cc-border-control); border-radius: var(--cc-radius-control); }
+button.primary, button[aria-pressed=true], button.active, .menu button[aria-checked=true] {
+  background: var(--cc-signal) !important; border-color: var(--cc-signal-edge) !important; color: var(--cc-on-signal) !important; }
+button.primary:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-signal-edge) 35%, transparent); }
+input[type=checkbox], input[type=range] { accent-color: var(--cc-signal-edge) !important; }
+kbd { font-family: var(--cc-font-mono); border-width: 1px; }

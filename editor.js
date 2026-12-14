@@ -375,7 +375,7 @@ function drawCrop() {
   ctx.stroke();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * px; ctx.strokeRect(b.x, b.y, b.w, b.h);
   const hs = 12 * px, pts = handlePts(b);
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2 * px;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#D6247A'; ctx.lineWidth = 2 * px;
   for (const k of HANDLES) {                                 // keep handles fully visible at the image edge
     const hx = Math.min(base.width - hs - px, Math.max(px, pts[k][0] - hs / 2)), hy = Math.min(base.height - hs - px, Math.max(px, pts[k][1] - hs / 2));
     ctx.fillRect(hx, hy, hs, hs); ctx.strokeRect(hx, hy, hs, hs);
@@ -405,7 +405,7 @@ function render(exporting = false) {
   if (tool === 'crop' && cropBox) drawCrop();
   if (selected >= 0 && state.shapes[selected]) {
     const s = state.shapes[selected], b = bbox(s);
-    ctx.save(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = Math.max(1, 1.5 / zoom);
+    ctx.save(); ctx.strokeStyle = '#D6247A'; ctx.lineWidth = Math.max(1, 1.5 / zoom);
     ctx.setLineDash([6 / zoom, 4 / zoom]); ctx.strokeRect(b.x, b.y, b.w, b.h);
     if (s.type === 'text') {                                 // resize handle
       const hs = 12 / zoom; ctx.setLineDash([]); ctx.fillStyle = '#fff'; ctx.lineWidth = 2 / zoom;

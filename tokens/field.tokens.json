@@ -1,11 +1,11 @@
 {
-  "$description": "Field, the design system behind CleanCapture. Single source of truth for the extension's pages and in-page overlays. Generated into tokens/field.css and field-tokens.js by tokens/build.py.",
+  "$description": "Lens (formerly Field), the design system behind CleanCapture. Single source of truth for the extension's pages and in-page overlays. Generated into tokens/field.css and field-tokens.js by tokens/build.py.",
   "$extensions": {
     "com.ritwic.system": {
-      "name": "Field",
+      "name": "Lens",
       "id": "field",
-      "version": "1.0.0",
-      "license": "MIT (tokens and code). Inter and JetBrains Mono are under the SIL Open Font License 1.1.",
+      "version": "2.0.0",
+      "license": "MIT (tokens and code). Space Grotesk and JetBrains Mono are under the SIL Open Font License 1.1.",
       "modes": [
         "night",
         "day"
@@ -27,9 +27,9 @@
       "fonts": {
         "files": [
           {
-            "family": "Inter",
-            "file": "fonts/Inter-Variable-latin.woff2",
-            "weight": "100 900"
+            "family": "Space Grotesk",
+            "file": "fonts/SpaceGrotesk-Variable-latin.woff2",
+            "weight": "300 700"
           },
           {
             "family": "JetBrains Mono",
@@ -70,6 +70,11 @@
           7
         ],
         [
+          "semantic.color.ink-muted",
+          "semantic.color.surface-sunken",
+          7
+        ],
+        [
           "semantic.color.on-signal",
           "semantic.color.signal",
           7
@@ -82,6 +87,11 @@
         [
           "semantic.color.signal-text",
           "semantic.color.surface-raised",
+          7
+        ],
+        [
+          "semantic.color.signal-text",
+          "semantic.color.surface-sunken",
           7
         ],
         [
@@ -108,92 +118,119 @@
           "semantic.color.line-strong",
           "semantic.color.surface-raised",
           3
+        ],
+        [
+          "semantic.color.line-strong",
+          "semantic.color.surface-sunken",
+          3
+        ],
+        [
+          "semantic.color.signal-edge",
+          "semantic.color.surface",
+          3
+        ],
+        [
+          "semantic.color.signal-edge",
+          "semantic.color.surface-raised",
+          3
         ]
       ]
     }
   },
   "primitive": {
     "color": {
-      "coal": {
+      "glass": {
         "950": {
           "$type": "color",
-          "$value": "#0B0B0C"
+          "$value": "#07080A"
         },
         "900": {
           "$type": "color",
-          "$value": "#18181B"
+          "$value": "#111316"
+        },
+        "850": {
+          "$type": "color",
+          "$value": "#171A1E"
         },
         "800": {
           "$type": "color",
-          "$value": "#232327"
+          "$value": "#1D2126"
         },
         "700": {
           "$type": "color",
-          "$value": "#3A3A3F"
+          "$value": "#30353C"
         },
         "500": {
           "$type": "color",
-          "$value": "#71717A"
+          "$value": "#7C848E"
         },
         "300": {
           "$type": "color",
-          "$value": "#B4B4B8"
+          "$value": "#AEB5B0"
         },
         "50": {
           "$type": "color",
-          "$value": "#F5F5F5"
+          "$value": "#EEF1EC"
         }
       },
-      "chalk": {
+      "paper": {
         "0": {
           "$type": "color",
           "$value": "#FFFFFF"
         },
         "50": {
           "$type": "color",
-          "$value": "#FAFAF7"
+          "$value": "#F6F7F3"
         },
         "100": {
           "$type": "color",
-          "$value": "#F0F0EC"
+          "$value": "#ECEEE8"
         },
         "200": {
           "$type": "color",
-          "$value": "#D4D4D0"
-        },
-        "700": {
-          "$type": "color",
-          "$value": "#45454B"
-        }
-      },
-      "signal": {
-        "400": {
-          "$type": "color",
-          "$value": "#FF9A4D"
+          "$value": "#D3D7CF"
         },
         "500": {
           "$type": "color",
-          "$value": "#FF7A1A"
+          "$value": "#6B726B"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#3F453F"
+        },
+        "950": {
+          "$type": "color",
+          "$value": "#0B0D0A"
+        }
+      },
+      "focus": {
+        "400": {
+          "$type": "color",
+          "$value": "#C6FF3D"
         },
         "800": {
           "$type": "color",
-          "$value": "#92310F"
+          "$value": "#3B5200"
+        },
+        "950": {
+          "$type": "color",
+          "$value": "#0A0F00"
         }
       },
       "alarm": {
         "400": {
           "$type": "color",
-          "$value": "#EF4444"
+          "$value": "#FF5A5A"
         },
         "800": {
           "$type": "color",
           "$value": "#A3000F"
         }
       },
-      "marker": {
+      "mark": {
         "400": {
           "$type": "color",
-          "$value": "#FACC15"
+          "$value": "#FF4FA3"
         }
       }
     }
@@ -202,120 +239,132 @@
     "color": {
       "surface": {
         "$type": "color",
-        "$value": "{primitive.color.coal.950}",
+        "$value": "{primitive.color.glass.950}",
         "$description": "Page and popup background",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.50}"
+              "day": "{primitive.color.paper.50}"
             }
           }
         }
       },
       "surface-raised": {
         "$type": "color",
-        "$value": "{primitive.color.coal.900}",
+        "$value": "{primitive.color.glass.900}",
         "$description": "Panels, menus, cards",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.0}"
+              "day": "{primitive.color.paper.0}"
             }
           }
         }
       },
       "surface-sunken": {
         "$type": "color",
-        "$value": "{primitive.color.coal.800}",
+        "$value": "{primitive.color.glass.850}",
         "$description": "Wells: canvas area, timeline track",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.100}"
+              "day": "{primitive.color.paper.100}"
             }
           }
         }
       },
       "ink": {
         "$type": "color",
-        "$value": "{primitive.color.coal.50}",
+        "$value": "{primitive.color.glass.50}",
         "$description": "Text and icons",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.coal.950}"
+              "day": "{primitive.color.paper.950}"
             }
           }
         }
       },
       "ink-muted": {
         "$type": "color",
-        "$value": "{primitive.color.coal.300}",
+        "$value": "{primitive.color.glass.300}",
         "$description": "Secondary text",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.700}"
+              "day": "{primitive.color.paper.700}"
             }
           }
         }
       },
       "line": {
         "$type": "color",
-        "$value": "{primitive.color.coal.700}",
+        "$value": "{primitive.color.glass.700}",
         "$description": "Dividers (decorative)",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.200}"
+              "day": "{primitive.color.paper.200}"
             }
           }
         }
       },
       "line-strong": {
         "$type": "color",
-        "$value": "{primitive.color.coal.500}",
+        "$value": "{primitive.color.glass.500}",
         "$description": "Control borders",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.coal.500}"
+              "day": "{primitive.color.paper.500}"
             }
           }
         }
       },
       "signal": {
         "$type": "color",
-        "$value": "{primitive.color.signal.500}",
-        "$description": "Primary button fill",
+        "$value": "{primitive.color.focus.400}",
+        "$description": "Lime fill for the one primary action and selected states",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.signal.500}"
+              "day": "{primitive.color.focus.400}"
             }
           }
         }
       },
       "on-signal": {
         "$type": "color",
-        "$value": "{primitive.color.coal.950}",
+        "$value": "{primitive.color.focus.950}",
         "$description": "Text on the primary button",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.coal.950}"
+              "day": "{primitive.color.focus.950}"
             }
           }
         }
       },
       "signal-text": {
         "$type": "color",
-        "$value": "{primitive.color.signal.400}",
-        "$description": "Links, focus ring, chosen outline",
+        "$value": "{primitive.color.focus.400}",
+        "$description": "Focus rings and signal-coloured text",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.signal.800}"
+              "day": "{primitive.color.focus.800}"
+            }
+          }
+        }
+      },
+      "signal-edge": {
+        "$type": "color",
+        "$value": "{primitive.color.focus.400}",
+        "$description": "Edge of signal-filled controls: lime on dark, deep olive on light so the shape still reads",
+        "$extensions": {
+          "com.ritwic.system": {
+            "modes": {
+              "day": "{primitive.color.focus.800}"
             }
           }
         }
@@ -334,12 +383,12 @@
       },
       "on-alarm": {
         "$type": "color",
-        "$value": "{primitive.color.chalk.0}",
+        "$value": "{primitive.color.paper.0}",
         "$description": "Text on Stop",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.0}"
+              "day": "{primitive.color.paper.0}"
             }
           }
         }
@@ -358,24 +407,24 @@
       },
       "inverse": {
         "$type": "color",
-        "$value": "{primitive.color.coal.50}",
+        "$value": "{primitive.color.glass.50}",
         "$description": "Chosen fill (segmented, tools)",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.coal.950}"
+              "day": "{primitive.color.paper.950}"
             }
           }
         }
       },
       "on-inverse": {
         "$type": "color",
-        "$value": "{primitive.color.coal.950}",
+        "$value": "{primitive.color.glass.950}",
         "$description": "Text on the chosen fill",
         "$extensions": {
           "com.ritwic.system": {
             "modes": {
-              "day": "{primitive.color.chalk.50}"
+              "day": "{primitive.color.paper.50}"
             }
           }
         }
@@ -412,17 +461,17 @@
     "radius": {
       "control": {
         "$type": "dimension",
-        "$value": "6px"
+        "$value": "8px"
       },
       "panel": {
         "$type": "dimension",
-        "$value": "10px"
+        "$value": "12px"
       }
     },
     "border": {
       "control": {
         "$type": "dimension",
-        "$value": "2px"
+        "$value": "1px"
       },
       "divider": {
         "$type": "dimension",
@@ -449,7 +498,7 @@
       "ui": {
         "$type": "fontFamily",
         "$value": [
-          "Inter",
+          "Space Grotesk",
           "system-ui",
           "-apple-system",
           "Segoe UI",

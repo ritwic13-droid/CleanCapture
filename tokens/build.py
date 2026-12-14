@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Field's CSS from tokens/field.tokens.json and check every contrast pair.
+"""Generate Lens's CSS from tokens/field.tokens.json and check every contrast pair.
 
 Writes:
   tokens/field.css  custom properties (Night default, Day for a light system setting) + font faces, for extension pages
@@ -78,7 +78,7 @@ open(os.path.join(ROOT, 'tokens', 'field.css'), 'w').write(css)
 overlay = ':host{' + var_block(night).replace('\n', '').replace('  ', '') + '}'
 open(os.path.join(ROOT, 'field-tokens.js'), 'w').write(
     '// Generated from tokens/field.tokens.json by tokens/build.py. Do not edit by hand.\n'
-    '// Field variables for the in-page overlays. They always use the Night palette, as instrument chrome on any website.\n'
+    '// Lens variables for the in-page overlays. They always use the Night palette, as instrument chrome on any website.\n'
     f'globalThis.__FIELD_CSS = {json.dumps(overlay)};\n')
 print('\n'.join(report))
 if fails:

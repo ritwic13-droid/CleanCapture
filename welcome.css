@@ -1,5 +1,5 @@
 :root { --bg: var(--cc-surface); --card: var(--cc-surface-raised); --fg: var(--cc-ink); --mut: var(--cc-ink-muted); --line: var(--cc-line-strong); --acc: var(--cc-signal-text); --kbd: var(--cc-surface-sunken); }
-/* Field design system: Night or Day follows the system setting (tokens/field.css). */
+/* Lens design system: Night or Day follows the system setting (tokens/field.css). */
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 system-ui,sans-serif; }
 main { max-width:760px; margin:0 auto; padding:48px 16px 64px; }
@@ -35,3 +35,18 @@ button.danger, button.stop { background: var(--cc-alarm) !important; border-colo
 kbd, #zlabel, #time, .time, output { font-family: var(--cc-font-mono); font-variant-numeric: tabular-nums; }
 @media (forced-colors: active) { button { border-color: CanvasText; } :focus-visible { outline-color: Highlight !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* --- Lens layer (tokens/field.css). Lime is a fill, never text on light: shapes on it carry --cc-signal-edge,
+   text on it is --cc-on-signal (16:1 in both themes). --- */
+button, select, input[type=color] { border-width: var(--cc-border-control); border-radius: var(--cc-radius-control); }
+button.primary, button[aria-pressed=true], button.active, .menu button[aria-checked=true] {
+  background: var(--cc-signal) !important; border-color: var(--cc-signal-edge) !important; color: var(--cc-on-signal) !important; }
+button.primary:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-signal-edge) 35%, transparent); }
+input[type=checkbox], input[type=range] { accent-color: var(--cc-signal-edge) !important; }
+kbd { font-family: var(--cc-font-mono); border-width: 1px; }
+section { border-width: 1px; border-radius: var(--cc-radius-panel); }
+h1, h2 { font-weight: 700; }
+h3 { font: 600 11px/16px var(--cc-font-mono); letter-spacing: .1em; }
+.n { border: 1px solid var(--cc-signal-edge); border-radius: 8px; }
+kbd { border-width: 1px; }
+button { background: var(--cc-signal) !important; color: var(--cc-on-signal) !important; border-color: var(--cc-signal-edge) !important; font: 600 12px var(--cc-font-mono); letter-spacing: .08em; }

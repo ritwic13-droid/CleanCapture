@@ -1,4 +1,4 @@
-/* Field (docs/FIELD_DESIGN_SYSTEM.md). Colours, type and spacing come from tokens/field.css. */
+/* Lens (docs/FIELD_DESIGN_SYSTEM.md). Colours, type and spacing come from tokens/field.css. */
 * { box-sizing: border-box; }
 body { margin: 0; padding: var(--cc-space-3); width: 340px; background: var(--cc-surface); color: var(--cc-ink);
   font: 500 14px/20px var(--cc-font-ui); -webkit-font-smoothing: antialiased; }
@@ -76,3 +76,26 @@ footer p { margin: 0 0 var(--cc-space-1); }
 .version { margin: var(--cc-space-1) 0 0; font: 600 12px var(--cc-font-mono); color: var(--cc-ink-muted); }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { main button, .seg, kbd { border-color: CanvasText; } :focus-visible { outline-color: Highlight; } }
+
+/* --- Lens layer (tokens/field.css). Lime is a fill, never text on light: shapes on it carry --cc-signal-edge,
+   text on it is --cc-on-signal (16:1 in both themes). --- */
+button, select, input[type=color] { border-width: var(--cc-border-control); border-radius: var(--cc-radius-control); }
+button.primary, button[aria-pressed=true], button.active, .menu button[aria-checked=true] {
+  background: var(--cc-signal) !important; border-color: var(--cc-signal-edge) !important; color: var(--cc-on-signal) !important; }
+button.primary:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-signal-edge) 35%, transparent); }
+input[type=checkbox], input[type=range] { accent-color: var(--cc-signal-edge) !important; }
+kbd { font-family: var(--cc-font-mono); border-width: 1px; }
+body { width: 352px; }
+h1 { font-weight: 700; letter-spacing: -.02em; }
+header img { border-radius: 6px; }
+.seg { border-color: var(--cc-line-strong); padding: 4px; gap: 4px; background: var(--cc-surface-sunken); border-radius: var(--cc-radius-panel); }
+.seg span { min-height: 36px; border-radius: 6px; font: 600 11px/14px var(--cc-font-mono); letter-spacing: .1em; color: var(--cc-ink-muted); }
+.seg input:checked + span { background: var(--cc-signal); color: var(--cc-on-signal); box-shadow: inset 0 0 0 1px var(--cc-signal-edge); }
+main button { border-color: var(--cc-line); }
+main button:hover { border-color: var(--cc-signal-edge); }
+main button:hover svg { color: var(--cc-signal-text); }
+main .split button.help { color: var(--cc-signal-text); }
+#menuinfo { border-color: var(--cc-signal-edge); }
+.delay input:checked + span { background: var(--cc-signal); border-color: var(--cc-signal-edge); color: var(--cc-on-signal); }
+main .actions button { font: 600 12px var(--cc-font-mono); letter-spacing: .08em; }
+footer > p:first-child { font: 600 11px/16px var(--cc-font-mono); letter-spacing: .06em; text-transform: uppercase; }
