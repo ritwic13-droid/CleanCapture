@@ -19,7 +19,7 @@ CleanCapture captures all of what you point at — the full element, the open me
 
 Built-in editor: crop with drag handles, shapes (rectangle, ellipse, line, arrow), pen, highlighter, eraser, resizable text, numbered steps, magnifier, blur (rectangle, ellipse or brush), opacity, undo/redo.
 Select text inside the screenshot (offline text recognition), copy it or search it on Google.
-New screenshots are copied to the clipboard automatically.
+New screenshots are copied to the clipboard automatically. Low-resolution captures are upscaled to 2× and sharpened automatically, so text stays crisp.
 Export: PNG, JPEG, PDF (A4 pages or one long page), copy to clipboard, print.
 Shortcuts: Alt+Shift+F / E / A / V.
 

@@ -27,7 +27,7 @@ CleanCapture captures all of what you point at — the full element, the open me
 </ul>
 
 <b>Built-in editor</b>
-Crop with drag handles, shapes (rectangle, ellipse, line, arrow), pen, highlighter, eraser, resizable text, numbered steps, magnifier, blur (rectangle, ellipse or brush), opacity, undo/redo. Select text inside the screenshot (offline text recognition), copy it or search it on Google. New screenshots are copied to the clipboard automatically.
+Crop with drag handles, shapes (rectangle, ellipse, line, arrow), pen, highlighter, eraser, resizable text, numbered steps, magnifier, blur (rectangle, ellipse or brush), opacity, undo/redo. Select text inside the screenshot (offline text recognition), copy it or search it on Google. New screenshots are copied to the clipboard automatically. Low-resolution captures are upscaled to 2× and sharpened automatically, so text stays crisp.
 
 <b>Export</b>
 PNG, JPEG, PDF (A4 pages or one long page), copy to clipboard, print.
