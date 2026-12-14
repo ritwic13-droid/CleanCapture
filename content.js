@@ -19,22 +19,47 @@
     S.style = document.createElement('style');
     S.style.textContent =
       'html{scroll-behavior:auto!important;scrollbar-width:none!important}' +
-      'html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important}' +
-      '[data-cc-fixed]{visibility:hidden!important}' +
-      '[data-cc-sticky]{position:relative!important;inset:auto!important}';
+      'html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important}';
     document.documentElement.appendChild(S.style);
   }
   // After the first frame, floating headers/banners would repeat in every slice: hide them.
-  function markFloating() {
-    for (const el of document.body.querySelectorAll('*')) {
-      const p = getComputedStyle(el).position;
-      if (p === 'fixed') el.setAttribute('data-cc-fixed', '');
-      else if (p === 'sticky') el.setAttribute('data-cc-sticky', '');
+  // Inline !important styles (not a page stylesheet) so this also reaches open shadow roots,
+  // and it runs again after every scroll because many sites only make a bar fixed or sticky
+  // once the page has scrolled (e.g. a compact header that slides in).
+  const FLOAT = new Map();                                 // element -> its original inline values
+  function* allElements(r = document.body) {
+    for (const el of r.querySelectorAll('*')) {
+      yield el;
+      if (el.shadowRoot) yield* allElements(el.shadowRoot);
     }
   }
+  function floatHide(el, p) {
+    if (FLOAT.has(el)) return;
+    const st = el.style, keep = k => [st.getPropertyValue(k), st.getPropertyPriority(k)];
+    FLOAT.set(el, { visibility: keep('visibility'), position: keep('position'), inset: keep('inset') });
+    if (p === 'fixed') st.setProperty('visibility', 'hidden', 'important');
+    else { st.setProperty('position', 'relative', 'important'); st.setProperty('inset', 'auto', 'important'); }
+  }
+  // keep: the captured element. It and its ancestors stay. Fixed boxes inside it stay too (they are part of
+  // what was picked), but not ones that only turn fixed after scrolling: those are floating bars.
+  const PREFIXED = new Set();
+  function markFloating(keep = null, initial = false) {
+    for (const el of allElements()) {
+      if (FLOAT.has(el) || PREFIXED.has(el) || (keep && (el === keep || el.contains(keep)))) continue;
+      const p = getComputedStyle(el).position;
+      if (p === 'fixed') {
+        if (keep && initial && keep.contains(el)) PREFIXED.add(el); else floatHide(el, p);
+      } else if (p === 'sticky') floatHide(el, p);
+    }
+  }
+  function unmarkFloating() {
+    for (const [el, o] of FLOAT) for (const k in o) {
+      if (o[k][0]) el.style.setProperty(k, o[k][0], o[k][1]); else el.style.removeProperty(k);
+    }
+    FLOAT.clear(); PREFIXED.clear();
+  }
   function restore() {
-    document.querySelectorAll('[data-cc-fixed]').forEach(e => e.removeAttribute('data-cc-fixed'));
-    document.querySelectorAll('[data-cc-sticky]').forEach(e => e.removeAttribute('data-cc-sticky'));
+    unmarkFloating();
     S.style?.remove(); S.style = null;
     if (S.el && S.elOrig) {
       S.el.scrollTop = S.elOrig.top; S.el.scrollLeft = S.elOrig.left;
@@ -628,12 +653,7 @@
     S.orig = { x: scrollX, y: scrollY };
     addStyle();
     // Hide floating bars outside the element and un-stick sticky ones, so nothing repeats between tiles.
-    for (const e of document.body.querySelectorAll('*')) {
-      if (e === el || e.contains(el)) continue;
-      const p = getComputedStyle(e).position;
-      if (p === 'fixed' && !el.contains(e)) e.setAttribute('data-cc-fixed', '');
-      else if (p === 'sticky') e.setAttribute('data-cc-sticky', '');
-    }
+    markFloating(el, true);
     T.el = el;
     T.self = { x: scrollsX(el), y: scrollsY(el) };
     const ecs = getComputedStyle(el);
@@ -671,6 +691,8 @@
       if (!moved) break;
     }
     await settle();
+    markFloating(el);                                   // bars that only appear once scrolled
+    await settle(40);
     const b = tileBox(), c = tileClip();
     const sx = Math.max(b.left, c.left), sy = Math.max(b.top, c.top);
     const sw = Math.min(b.left + b.w, c.right) - sx, sh = Math.min(b.top + b.h, c.bottom) - sy;
@@ -812,6 +834,7 @@
       if (i > 0) markFloating();
       window.scrollTo(0, y);
       await settle(i === 1 ? 260 : 140);
+      if (i > 0) { markFloating(); await settle(40); }   // bars that only become fixed/sticky once scrolled
       return { y: window.scrollY };
     },
     autoElement() {

@@ -122,6 +122,30 @@ function toast(msg, ms = 2200) {
 }
 
 /* ---------- load & stitch ---------- */
+// Unsharp-style 3x3 sharpen, in strips so a tall page never needs one huge pixel buffer.
+async function sharpen(cv, a) {
+  const g = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height, STRIP = 512;
+  if (W < 3 || H < 3) return;
+  for (let y0 = 0; y0 < H; y0 += STRIP) {
+    const top = Math.max(0, y0 - 1), bot = Math.min(H, y0 + STRIP + 1), h = bot - top;
+    const src = g.getImageData(0, top, W, h), d = src.data, out = new ImageData(W, h), o = out.data;
+    o.set(d);
+    const c = 1 + 4 * a, row = W * 4;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const i = (y * W + x) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const j = i + ch;
+          o[j] = c * d[j] - a * (d[j - 4] + d[j + 4] + d[j - row] + d[j + row]);
+        }
+      }
+    }
+    // Write back only this strip's own rows (the extra row above/below was context).
+    g.putImageData(out, 0, top, 0, y0 - top, W, Math.min(STRIP, H - y0));
+    await new Promise(r => setTimeout(r));               // keep the tab responsive
+  }
+}
+
 async function load() {
   const cap = await getCapture(new URLSearchParams(location.search).get('id'));
   if (!cap) { stage.remove(); toast('This capture is no longer stored. Take a new one.', 60000); return; }
@@ -130,17 +154,22 @@ async function load() {
   const bmps = await Promise.all(cap.frames.map(f => createImageBitmap(f.blob)));
   const s = bmps[0].width / cap.frames[0].vw;
   const W0 = cap.w * s, H0 = cap.h * s;
-  const k = Math.min(1, 32000 / W0, 32000 / H0, Math.sqrt(2.4e8 / (W0 * H0)));   // stay inside canvas limits
+  // Low-density captures (1x screens, zoomed-out pages) look soft: upscale to 2 image pixels per
+  // CSS pixel and sharpen, as long as the result stays a reasonable size.
+  const up = s < 1.9 ? Math.max(1, Math.min(2 / s, Math.sqrt(1.2e8 / (W0 * H0)))) : 1;
+  const k = Math.min(up, 32000 / W0, 32000 / H0, Math.sqrt(2.4e8 / (W0 * H0)));   // stay inside canvas limits
   ratio = s * k;
   base.width = Math.max(1, Math.round(W0 * k));
   base.height = Math.max(1, Math.round(H0 * k));
   const b = base.getContext('2d');
+  b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
   cap.frames.forEach((f, i) => {
     const fs = bmps[i].width / f.vw;
     b.drawImage(bmps[i], f.sx * fs, f.sy * fs, f.sw * fs, f.sh * fs,
       Math.round(f.dx * ratio), Math.round(f.dy * ratio), Math.ceil(f.sw * ratio), Math.ceil(f.sh * ratio));
     bmps[i].close();
   });
+  if (k > 1.05) await sharpen(base, Math.min(0.6, 0.4 * (k - 1)));
   commit();
   fit(true);
   setTool('arrow');
